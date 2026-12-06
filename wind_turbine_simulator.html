@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<title>Wind turbine simulator</title>
+<style>
+:root{--bg:#f4f7f6;--card:#fff;--tx:#1d2a27;--mu:#6b7a76;--bd:#dce5e2;--teal:#137f7a;--blue:#4a90c2;--amber:#c98b3d}
+@media(prefers-color-scheme:dark){:root{--bg:#141a19;--card:#1c2423;--tx:#e6efec;--mu:#93a39f;--bd:#33403d}}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:880px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;font-weight:600;margin:0 0 2px}
+header p{margin:0;color:var(--mu)}
+#pill{padding:4px 12px;border-radius:999px;border:1px solid var(--bd);background:var(--card);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:14px 0}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px}
+.kpi span{display:block;font-size:12px;color:var(--mu)}
+.kpi b{font:600 20px ui-monospace,Consolas,monospace}
+.kpi i{font-style:normal;font-size:12px;color:var(--mu);margin-left:3px}
+.stage{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px}
+svg{display:block;width:100%;height:auto}
+svg text{fill:var(--mu);font:12px system-ui,sans-serif}
+svg .v{fill:var(--tx);font:600 13px ui-monospace,Consolas,monospace}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+.ctl label{display:flex;justify-content:space-between;font-weight:500}
+.ctl output{font-family:ui-monospace,Consolas,monospace;color:var(--teal)}
+input[type=range]{width:100%;accent-color:var(--teal)}
+.bar{display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.bar label{display:flex;align-items:center;gap:6px}
+#msg{flex:1;min-width:200px;color:var(--mu)}
+#apiMsg{flex-basis:100%;min-height:1.5em;color:var(--mu)}
+button{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+button:disabled,input:disabled{opacity:.55;cursor:not-allowed}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>Wind turbine simulator</h1>
+  <p>Aerodynamic power from wind speed, rotor inertia, and blade pitch control. Output feeds the water section.</p></div>
+  <div id="pill">Idle</div>
+</header>
+
+<div class="kpis">
+  <div class="kpi"><span>Power output</span><b id="kP">0</b><i>kW</i></div>
+  <div class="kpi"><span>Rotor speed</span><b id="kR">0</b><i>rpm</i></div>
+  <div class="kpi"><span>Power coefficient</span><b id="kC">0</b><i>Cp</i></div>
+  <div class="kpi"><span>Blade pitch</span><b id="kB">0</b><i>deg</i></div>
+  <div class="kpi"><span>Energy per day</span><b id="kE">0</b><i>kWh</i></div>
+</div>
+
+<div class="stage">
+<svg viewBox="0 0 760 420" role="img" aria-label="Wind turbine with rotating blades beside its power curve, with a dot marking the current operating point">
+  <line x1="20" y1="380" x2="740" y2="380" stroke="var(--bd)" stroke-width="2"/>
+  <text id="tV" class="v" x="40" y="95">0 m/s</text>
+  <g id="wl" stroke="var(--blue)" stroke-width="2" stroke-dasharray="12 10" stroke-linecap="round">
+    <line x1="40" y1="110" x2="130" y2="110"/><line x1="40" y1="150" x2="130" y2="150"/><line x1="40" y1="190" x2="130" y2="190"/>
+  </g>
+  <polygon points="222,380 238,380 234,160 226,160" fill="var(--mu)"/>
+  <rect x="222" y="143" width="28" height="13" rx="4" fill="var(--mu)"/>
+  <path id="b0" fill="var(--card)" stroke="var(--mu)" stroke-width="1.5" stroke-linejoin="round" d="M230 150 L223 136 L226 40 L234 40 L237 136 Z"/>
+  <path id="b1" fill="var(--card)" stroke="var(--mu)" stroke-width="1.5" stroke-linejoin="round" d="M230 150 L223 136 L226 40 L234 40 L237 136 Z"/>
+  <path id="b2" fill="var(--card)" stroke="var(--mu)" stroke-width="1.5" stroke-linejoin="round" d="M230 150 L223 136 L226 40 L234 40 L237 136 Z"/>
+  <circle cx="230" cy="150" r="7" fill="var(--teal)"/>
+
+  <text x="440" y="60">Power curve (steady wind)</text>
+  <line x1="440" y1="300" x2="730" y2="300" stroke="var(--mu)"/>
+  <line x1="440" y1="70" x2="440" y2="300" stroke="var(--mu)"/>
+  <line id="rl" x1="440" x2="730" stroke="var(--bd)" stroke-dasharray="4 4"/>
+  <text id="tRated" x="732" y="0" font-size="11"></text>
+  <path id="pc" fill="none" stroke="var(--teal)" stroke-width="2.5"/>
+  <circle id="dot" r="6" fill="var(--amber)" stroke="var(--card)" stroke-width="2"/>
+  <text x="440" y="318">0</text><text x="535" y="318">10</text><text x="632" y="318">20</text><text x="725" y="318">30</text>
+  <text x="560" y="336">Wind speed (m/s)</text>
+  <text x="449" y="354">cut-in 3</text><text x="660" y="354">cut-out 25</text>
+  <text x="400" y="86" text-anchor="end">kW</text>
+</svg>
+</div>
+
+<div class="ctl">
+  <div><label for="cV">Wind speed <output id="oV"></output></label><input id="cV" type="range" min="0" max="30" step="0.5" value="9"></div>
+  <div><label for="cT">Gustiness <output id="oT"></output></label><input id="cT" type="range" min="0" max="40" step="1" value="10"></div>
+  <div><label for="cA">Air density <output id="oA"></output></label><input id="cA" type="range" min="1.0" max="1.3" step="0.005" value="1.225"></div>
+</div>
+<div class="bar"><span id="msg"></span><button id="bP">Pause</button></div>
+<div class="bar">
+  <label><input id="forecastMode" type="checkbox" disabled> Use forecast</label>
+  <button id="loadForecast">Load 24-hour forecast</button>
+  <button id="playForecast" disabled>Play forecast</button>
+  <button id="saveSnapshot">Save snapshot</button>
+  <span id="apiMsg" role="status" aria-live="polite"></span>
+</div>
+</div>
+
+<script>
+const W={D:10,rated:30e3,vin:3,vout:25,rpmMax:150,eta:.94,tau:2.5};
+const R=W.D/2,Area=Math.PI*R*R,wMax=W.rpmMax*Math.PI/30;
+function cp(l,b){const li=1/(1/(l+.08*b)-.035/(b*b*b+1));return Math.max(0,.22*(116/li-.4*b-5)*Math.exp(-12.5/li));}
+let lamOpt=8,best=0;for(let l=3;l<=14;l+=.05){const c=cp(l,0);if(c>best){best=c;lamOpt=l;}}
+
+function wTarget(v){return v<W.vin||v>=W.vout?0:Math.min(wMax,lamOpt*v/R);}
+function power(v,w,rho){
+ if(v<W.vin||v>=W.vout)return{p:0,cp:0,b:0,lam:0};
+ const lam=w*R/v,pw=b=>.5*rho*Area*cp(lam,b)*v*v*v*W.eta;
+ let b=0,p=pw(0);
+ if(p>W.rated){let lo=0,hi=40;for(let i=0;i<40;i++){const m=(lo+hi)/2;pw(m)>W.rated?lo=m:hi=m;}b=hi;p=W.rated;}
+ return{p,cp:p/(.5*rho*Area*v*v*v),b,lam};
+}
+
+const $=id=>document.getElementById(id);
+const apiBase=location.port==='5173'?'':`${location.protocol}//${location.hostname}:8000`;
+let U={v:9,gust:.1,rho:1.225},paused=false,last=performance.now(),clock=0,w=0,ang=0,off=0,o={p:0,cp:0,b:0,lam:0},vNow=9;
+let forecastRows=[],forecastIndex=-1,forecastTimer=null,forecastMode=false;
+function readCtl(){if(!forecastMode)U.v=+$('cV').value;U.gust=+$('cT').value/100;U.rho=+$('cA').value;
+ $('oV').textContent=U.v.toFixed(1)+' m/s';$('oT').textContent=$('cT').value+'%';$('oA').textContent=U.rho.toFixed(3)+' kg/m3';}
+['cV','cT','cA'].forEach(i=>$(i).addEventListener('input',readCtl));
+$('bP').onclick=()=>{paused=!paused;$('bP').textContent=paused?'Resume':'Pause';};
+readCtl();
+
+function stopForecastPlayback(){if(forecastTimer){clearInterval(forecastTimer);forecastTimer=null;}$('playForecast').textContent='Play forecast';}
+function setForecastHour(index){
+ forecastIndex=index;
+ const row=forecastRows[index],speed=Number(row.wind_speed);
+ forecastMode=true;$('forecastMode').checked=true;$('forecastMode').disabled=false;$('cV').disabled=true;
+ U.v=speed;$('cV').value=String(speed);$('oV').textContent=speed.toFixed(1)+' m/s';
+ $('apiMsg').textContent=`Forecast hour ${String(index+1).padStart(2,'0')}/24 · ${new Date(row.ts).toLocaleString()} · ${speed.toFixed(2)} m/s`;
+}
+async function loadForecast(){
+ $('loadForecast').disabled=true;$('apiMsg').textContent='Loading forecast from FastAPI…';
+ try{
+  const response=await fetch(`${apiBase}/forecast-wind`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({horizon_hours:24})});
+  const body=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(body.detail||`Forecast request failed (${response.status}).`);
+  const rows=Array.isArray(body.forecast)?body.forecast.slice(0,24):[];
+  if(rows.length!==24||rows.some(row=>!Number.isFinite(Number(row.wind_speed))||!row.ts))throw new Error('The API did not return 24 valid hourly wind values.');
+  stopForecastPlayback();forecastRows=rows;$('playForecast').disabled=false;setForecastHour(0);
+ }catch(error){$('apiMsg').textContent=error instanceof Error?error.message:'Unable to load the wind forecast.';}
+ finally{$('loadForecast').disabled=false;}
+}
+$('loadForecast').onclick=loadForecast;
+$('forecastMode').onchange=()=>{
+ if($('forecastMode').checked){
+  if(!forecastRows.length){$('forecastMode').checked=false;$('apiMsg').textContent='Load the forecast before enabling forecast mode.';return;}
+  setForecastHour(Math.max(0,forecastIndex));
+ }else{
+  forecastMode=false;$('cV').disabled=false;stopForecastPlayback();readCtl();
+ }
+};
+$('playForecast').onclick=()=>{
+ if(!forecastRows.length){$('apiMsg').textContent='Load the forecast before playing it.';return;}
+ if(forecastTimer){stopForecastPlayback();return;}
+ setForecastHour(0);$('playForecast').textContent='Stop forecast';
+ forecastTimer=setInterval(()=>{if(forecastIndex>=23){stopForecastPlayback();return;}setForecastHour(forecastIndex+1);},1000);
+};
+async function saveSnapshot(){
+ try{
+  const reservoir=JSON.parse(localStorage.getItem('nexus.reservoir')||'null');
+  if(!reservoir)throw new Error('Open the reservoir simulator first to provide pump and tank values.');
+  const row=forecastRows[forecastIndex];
+  const response=await fetch(`${apiBase}/simulation-snapshot`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+   hour:forecastMode&&row?new Date(row.ts).getUTCHours():new Date().getUTCHours(),
+   wind_speed_mps:Number(vNow.toFixed(3)),turbine_kw:Number((o.p/1000).toFixed(3)),
+   pump_kw:Number(reservoir.pump_kw),wind_share_percent:Number(reservoir.wind_share_percent),
+   grid_kw:Number(reservoir.grid_kw),tank_level_percent:Number(reservoir.tank_level_percent)
+  })});
+  const body=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(body.detail||`Snapshot save failed (${response.status}).`);
+  $('apiMsg').textContent=`Snapshot ${body.id} saved.`;
+ }catch(error){$('apiMsg').textContent=error instanceof Error?error.message:'Unable to save the snapshot.';}
+}
+$('saveSnapshot').onclick=saveSnapshot;
+
+const X=v=>440+v/30*290,Y=p=>300-p/35e3*210;
+function curve(){let d='';for(let v=0;v<=30;v+=.5){const p=power(v,wTarget(v),U.rho).p;d+=(v?' L':'M')+X(v).toFixed(1)+' '+Y(p).toFixed(1);}
+ $('pc').setAttribute('d',d);$('rl').setAttribute('y1',Y(W.rated));$('rl').setAttribute('y2',Y(W.rated));
+ $('tRated').setAttribute('y',Y(W.rated)+4);$('tRated').setAttribute('x',440);$('tRated').textContent='';}
+let lastRho=0;
+
+function sim(dt){
+ clock+=dt;
+ vNow=Math.max(0,U.v*(1+U.gust*(.6*Math.sin(clock*.9)+.3*Math.sin(clock*2.3+1)+.1*Math.sin(clock*5.1+2))));
+ w+=(wTarget(vNow)-w)*(1-Math.exp(-dt/W.tau));
+ o=power(vNow,w,U.rho);
+ try{localStorage.setItem('nexus.wind',JSON.stringify({kw:o.p/1000,v:vNow,t:Date.now()}));}catch(e){}
+}
+function draw(dt){
+ if(U.rho!==lastRho){curve();lastRho=U.rho;}
+ const rpm=w*30/Math.PI,sx=Math.max(.3,Math.cos(Math.min(o.b,40)*Math.PI/180*1.6));
+ $('kP').textContent=(o.p/1000).toFixed(1);$('kR').textContent=Math.round(rpm);
+ $('kC').textContent=o.cp.toFixed(2);$('kB').textContent=o.b.toFixed(1);
+ $('kE').textContent=(o.p*24/1000).toFixed(0);$('tV').textContent=vNow.toFixed(1)+' m/s';
+ ang+=rpm*6*.35*dt;off-=vNow*14*dt;
+ for(let i=0;i<3;i++)$('b'+i).setAttribute('transform','rotate('+(ang+i*120).toFixed(1)+' 230 150) translate(230 150) scale('+sx.toFixed(2)+' 1) translate(-230 -150)');
+ $('wl').style.strokeDashoffset=off;$('wl').style.opacity=Math.min(1,.15+vNow/12);
+ $('dot').setAttribute('cx',X(Math.min(30,vNow)));$('dot').setAttribute('cy',Y(o.p));
+ let s='Idle',m='Below cut-in speed (3 m/s): rotor is parked.';
+ if(vNow>=W.vout){s='Shut down';m='Above cut-out speed (25 m/s): turbine is shut down for safety.';}
+ else if(vNow>=W.vin){
+  if(o.b>.2){s='Rated power';m='Rated power reached: blades pitch to hold 30 kW.';}
+  else if(wTarget(vNow)>=wMax-.01){s='Speed limited';m='Rotor at maximum speed: Cp falls below its best value.';}
+  else{s='Partial load';m='Rotor tracks the tip-speed ratio that gives the best Cp.';}}
+ $('pill').textContent=s;$('msg').textContent=m;
+}
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+ if(!paused){const n=Math.ceil(dt/.05)||1;for(let i=0;i<n;i++)sim(dt/n);}
+ draw(paused?0:dt);requestAnimationFrame(frame);}
+curve();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
