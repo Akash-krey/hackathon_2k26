@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<title>Reservoir flow simulator</title>
+<style>
+:root{--bg:#f4f7f6;--card:#fff;--tx:#1d2a27;--mu:#6b7a76;--bd:#dce5e2;--teal:#137f7a;--green:#4fa585;--amber:#c98b3d;--blue:#4a90c2;--water:#8fd3c8;--red:#b9473c}
+@media(prefers-color-scheme:dark){:root{--bg:#141a19;--card:#1c2423;--tx:#e6efec;--mu:#93a39f;--bd:#33403d;--water:#3f8f87;--green:#5fbf9a}}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:880px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;font-weight:600;margin:0 0 2px}
+header p{margin:0;color:var(--mu)}
+#pill{padding:4px 12px;border-radius:999px;border:1px solid var(--bd);background:var(--card);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:14px 0}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px}
+.kpi span{display:block;font-size:12px;color:var(--mu)}
+.kpi b{font:600 20px ui-monospace,Consolas,monospace}
+.kpi i{font-style:normal;font-size:12px;color:var(--mu);margin-left:3px}
+.stage{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px}
+svg{display:block;width:100%;height:auto}
+svg text{fill:var(--mu);font:12px system-ui,sans-serif}
+svg .v{fill:var(--tx);font:600 13px ui-monospace,Consolas,monospace}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+.ctl label{display:flex;justify-content:space-between;font-weight:500}
+.ctl output{font-family:ui-monospace,Consolas,monospace;color:var(--teal)}
+input[type=range]{width:100%;accent-color:var(--teal)}
+.bar{display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.bar label{display:flex;align-items:center;gap:6px}
+#msg{flex:1;min-width:200px;color:var(--mu)}
+#apiMsg{flex-basis:100%;min-height:1.5em;color:var(--mu)}
+button{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+button:disabled,input:disabled{opacity:.55;cursor:not-allowed}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>Reservoir flow simulator</h1>
+  <p>Hydraulics solved each step: tank mass balance, valve flow, pipe friction, pump curve. Pump power is supplied by the wind section, with the grid covering the rest.</p></div>
+  <div id="pill">Normal</div>
+</header>
+
+<div class="kpis">
+  <div class="kpi"><span>Stored volume</span><b id="kV">0</b><i>L</i></div>
+  <div class="kpi"><span>Pump power</span><b id="kP">0</b><i>kW</i></div>
+  <div class="kpi"><span>Clean power</span><b id="kW">0</b><i>kW</i></div>
+  <div class="kpi"><span>Grid import</span><b id="kG">0</b><i>kW</i></div>
+  <div class="kpi"><span>Net flow</span><b id="kN">0</b><i>L/s</i></div>
+</div>
+
+<div class="stage">
+<svg viewBox="0 0 760 456" role="img" aria-label="Reservoir with a float-valve inflow and a demand pump, showing how much pump power comes from wind versus the grid">
+  <line x1="20" y1="392" x2="740" y2="392" stroke="var(--bd)" stroke-width="2"/>
+
+  <text x="30" y="140">Source inflow</text>
+  <rect x="30" y="161" width="222" height="14" rx="7" fill="var(--bd)"/>
+  <line id="p1" x1="30" y1="168" x2="252" y2="168" stroke="var(--green)" stroke-width="3" stroke-dasharray="10 8"/>
+  <g transform="translate(135 168)"><g id="valve"><path d="M-14 -12 L14 12 L14 -12 L-14 12 Z" fill="var(--card)" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round"/></g></g>
+  <text id="tIn" class="v" x="30" y="198">0 L/s</text>
+
+  <clipPath id="tc"><rect x="252" y="120" width="216" height="240"/></clipPath>
+  <g clip-path="url(#tc)">
+    <rect id="wr" x="252" y="360" width="216" height="0" fill="var(--water)" opacity=".85"/>
+    <path id="wv" fill="var(--water)" opacity=".85"/>
+  </g>
+  <path d="M250 118 V362 H470 V118" fill="none" stroke="var(--mu)" stroke-width="5" stroke-linejoin="round"/>
+  <line x1="244" y1="118" x2="476" y2="118" stroke="var(--mu)" stroke-width="5"/>
+  <line id="lv" x1="472" x2="490" y1="360" y2="360" stroke="var(--mu)"/>
+  <text id="tLv" class="v" x="494" y="364">0%</text>
+  <text x="360" y="382" text-anchor="middle">Reservoir, 10,000 L</text>
+
+  <text x="500" y="320">Demand outflow</text>
+  <rect x="468" y="333" width="172" height="14" rx="7" fill="var(--bd)"/>
+  <line id="p2" x1="468" y1="340" x2="640" y2="340" stroke="var(--amber)" stroke-width="3" stroke-dasharray="10 8"/>
+  <text id="tOut" class="v" x="590" y="372">0 L/s</text>
+  <g transform="translate(550 340)">
+    <circle r="20" fill="var(--card)" stroke="var(--teal)" stroke-width="2.5"/>
+    <circle id="imp" r="13" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="8 6"/>
+    <polygon points="-5,-8 9,0 -5,8" fill="var(--teal)"/>
+  </g>
+
+  <text x="500" y="412">Pump power supply</text>
+  <rect x="500" y="418" width="240" height="10" rx="5" fill="var(--bd)"/>
+  <rect id="sw" x="500" y="418" width="0" height="10" rx="5" fill="var(--blue)"/>
+  <text id="tSup" class="v" x="500" y="446">Wind 0%, grid 0%</text>
+</svg>
+</div>
+
+<div class="ctl">
+  <div><label for="cW">Clean power available <output id="oW"></output></label><input id="cW" type="range" min="0" max="40" step="0.5" value="12"></div>
+  <div><label for="cD">Demand <output id="oD"></output></label><input id="cD" type="range" min="0" max="150" step="1" value="85"></div>
+  <div><label for="cV">Inlet valve opening <output id="oV"></output></label><input id="cV" type="range" min="0" max="100" step="1" value="100"></div>
+</div>
+<div class="bar"><label><input type="checkbox" id="cL" checked> Use live wind simulator output</label><span id="msg"></span><button id="bP">Pause</button><button id="bR">Reset</button></div>
+<div class="bar">
+  <label><input type="checkbox" id="useDemandForecast"> Use demand forecast</label>
+  <button id="loadDemandForecast">Load forecast</button>
+  <button id="playDemandForecast" disabled>Play forecast</button>
+  <button id="saveSnapshot">Save snapshot</button>
+  <span id="apiMsg" role="status" aria-live="polite"></span>
+</div>
+</div>
+
+<script>
+const g=9.81,rho=1000,nu=1e-6;
+const P={tank:{Vcap:10,height:2,A:5,Vmin:.2,hMin:.05},
+ src:{Hsrc:6,zIn:1.6,Cv:.12/Math.sqrt(4.4)},stat:10,
+ pipe:{L:50,D:.2,eps:4.5e-5,K:5},pump:{H0:30,k:600,Qbep:.09,eta:.75}};
+
+function fric(Q,D,e){const Re=4*Q/(Math.PI*D*nu);if(Re<1)return .064;if(Re<2300)return 64/Re;
+ return .25/Math.pow(Math.log10(e/(3.7*D)+5.74/Math.pow(Re,.9)),2);}
+function pipeHead(Q,p){if(Q<=0)return 0;const v=Q/(Math.PI*p.D*p.D/4);return(fric(Q,p.D,p.eps)*p.L/p.D+p.K)*v*v/(2*g);}
+function valveChar(t){return t<.001?0:Math.pow(50,t-1);}
+function floatFrac(h){return Math.min(1,Math.max(0,(.99-h/P.tank.height)/.09));}
+function inflow(th,h){const dH=P.src.Hsrc-(P.src.zIn+h);return dH>0?P.src.Cv*valveChar(th*floatFrac(h))*Math.sqrt(dH):0;}
+
+function pumpPoint(Qw,Hs){
+ const need=Q=>Hs+pipeHead(Q,P.pipe),maxH=Q=>P.pump.H0-P.pump.k*Q*Q;
+ let Q=Qw,sat=false;
+ if(maxH(Q)<need(Q)){sat=true;let lo=0,hi=Qw;for(let i=0;i<40;i++){const m=(lo+hi)/2;maxH(m)>=need(m)?lo=m:hi=m;}Q=lo;}
+ const H=need(Q),n=Q>0?Math.min(1,Math.sqrt((H+P.pump.k*Q*Q)/P.pump.H0)):0;
+ const Qb=P.pump.Qbep*Math.max(n,.1),eta=Math.max(.2,P.pump.eta*(1-Math.pow(Q/Qb-1,2)));
+ return{Q,H,n,eta,power:Q>0?rho*g*Q*H/eta:0,sat};
+}
+
+function step(s,u,dt){
+ const h=s.V/P.tank.A,Qin=inflow(u.valve,h);
+ const avail=Math.max(0,s.V-P.tank.Vmin)/dt;
+ const want=h>P.tank.hMin?Math.min(u.demand,avail):0;
+ const pm=pumpPoint(want,P.stat-h);
+ let V=s.V+(Qin-pm.Q)*dt,over=0;
+ if(V>P.tank.Vcap){over=(V-P.tank.Vcap)/dt;V=P.tank.Vcap;}
+ return{V,Qin,Qout:pm.Q,over,pm,net:Qin-pm.Q-over};
+}
+
+const $=id=>document.getElementById(id);
+const apiBase=location.port==='5173'?'':`${location.protocol}//${location.hostname}:8000`;
+const init=()=>({V:7,Qin:0,Qout:0,over:0,pm:{n:0,power:0,sat:false},net:0});
+let S=init(),U={clean:12,demand:.085,valve:1},paused=false,last=performance.now();
+let off={p1:0,p2:0},imp=0,clock=0,linked=false;
+let manualDemand=.085,demandForecast=[],forecastIndex=-1,forecastTimer=null,useDemandForecast=false,lastShareWrite=0;
+
+function readCtl(){
+ U.clean=+$('cW').value;if(!useDemandForecast){manualDemand=+$('cD').value/1000;U.demand=manualDemand;}U.valve=+$('cV').value/100;
+ $('oW').textContent=U.clean.toFixed(1)+' kW';$('oD').textContent=$('cD').value+' L/s';$('oV').textContent=$('cV').value+'%';
+}
+['cW','cD','cV'].forEach(i=>$(i).addEventListener('input',readCtl));
+$('bP').onclick=()=>{paused=!paused;$('bP').textContent=paused?'Resume':'Pause';};
+$('bR').onclick=()=>{S=init();};
+readCtl();
+
+function stopDemandPlayback(){if(forecastTimer){clearInterval(forecastTimer);forecastTimer=null;}$('playDemandForecast').textContent='Play forecast';}
+function setDemandForecastHour(index){
+ forecastIndex=index;const demand=Number(demandForecast[index]);
+ useDemandForecast=true;$('useDemandForecast').checked=true;$('cD').disabled=true;
+ U.demand=demand/1000;$('cD').value=String(demand);$('oD').textContent=demand.toFixed(1)+' L/s';
+ $('apiMsg').textContent=`Forecast hour ${String(index+1).padStart(2,'0')}/24 · ${demand.toFixed(1)} L/s · scaled daily baseline`;
+}
+function loadDemandForecast(){
+ try{
+  const forecast=JSON.parse(localStorage.getItem('nexus.demand.forecast')||'null');
+  if(!forecast||!Array.isArray(forecast.hourly_demand_lps)||forecast.hourly_demand_lps.length!==24||forecast.hourly_demand_lps.some(value=>!Number.isFinite(Number(value))||Number(value)<0))throw new Error('Open the dashboard demand forecast first; no valid 24-hour demand forecast is available.');
+  demandForecast=forecast.hourly_demand_lps.map(Number);stopDemandPlayback();$('playDemandForecast').disabled=false;setDemandForecastHour(0);
+ }catch(error){$('useDemandForecast').checked=false;useDemandForecast=false;$('cD').disabled=false;$('apiMsg').textContent=error instanceof Error?error.message:'Unable to load the demand forecast.';}
+}
+$('loadDemandForecast').onclick=loadDemandForecast;
+$('useDemandForecast').onchange=()=>{
+ if($('useDemandForecast').checked){loadDemandForecast();}
+ else{useDemandForecast=false;$('cD').disabled=false;stopDemandPlayback();U.demand=manualDemand;$('cD').value=String(manualDemand*1000);$('oD').textContent=(manualDemand*1000).toFixed(0)+' L/s';}
+};
+$('playDemandForecast').onclick=()=>{
+ if(!demandForecast.length){$('apiMsg').textContent='Load the demand forecast before playing it.';return;}
+ if(forecastTimer){stopDemandPlayback();return;}
+ setDemandForecastHour(0);$('playDemandForecast').textContent='Stop forecast';
+ forecastTimer=setInterval(()=>{if(forecastIndex>=23){stopDemandPlayback();return;}setDemandForecastHour(forecastIndex+1);},1000);
+};
+async function saveSnapshot(){
+ try{
+  let wind=null;try{wind=JSON.parse(localStorage.getItem('nexus.wind')||'null');}catch(e){}
+  if(!wind||!Number.isFinite(Number(wind.kw))||!Number.isFinite(Number(wind.v))||Date.now()-Number(wind.t)>3000)throw new Error('Open and run the Wind mill simulator to provide live turbine output.');
+  const pump=S.pm.power/1000,windAvailable=Number(wind.kw),windUsed=Math.min(pump,windAvailable);
+  const response=await fetch(`${apiBase}/simulation-snapshot`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+   hour:useDemandForecast?forecastIndex:new Date().getUTCHours(),wind_speed_mps:Number(wind.v),
+   turbine_kw:windAvailable,pump_kw:pump,wind_share_percent:pump>0?windUsed/pump*100:0,
+   grid_kw:Math.max(0,pump-windUsed),tank_level_percent:S.V/P.tank.Vcap*100
+  })});
+  const body=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(body.detail||`Snapshot save failed (${response.status}).`);
+  $('apiMsg').textContent=`Snapshot ${body.id} saved.`;
+ }catch(error){$('apiMsg').textContent=error instanceof Error?error.message:'Unable to save the snapshot.';}
+}
+$('saveSnapshot').onclick=saveSnapshot;
+
+function cleanKW(){
+ linked=false;
+ if($('cL').checked){try{const o=JSON.parse(localStorage.getItem('nexus.wind')||'null');
+  if(o&&Date.now()-o.t<3000){linked=true;return o.kw;}}catch(e){}}
+ return U.clean;
+}
+
+function draw(dt){
+ const clean=cleanKW()*1000,pump=S.pm.power,used=Math.min(pump,clean),grid=pump-used;
+ const h=S.V/P.tank.A,frac=h/P.tank.height,surf=360-frac*240,share=pump>0?used/pump:0;
+ if(Date.now()-lastShareWrite>=250){
+  try{localStorage.setItem('nexus.reservoir',JSON.stringify({t:Date.now(),pump_kw:pump/1000,wind_share_percent:share*100,grid_kw:grid/1000,tank_level_percent:frac*100}));}catch(e){}
+  lastShareWrite=Date.now();
+ }
+ $('kV').textContent=Math.round(S.V*1000).toLocaleString();
+ $('kP').textContent=(pump/1000).toFixed(1);
+ $('kW').textContent=(clean/1000).toFixed(1);
+ $('kG').textContent=(grid/1000).toFixed(1);
+ $('kN').textContent=(S.net*1000).toFixed(0);
+ $('tIn').textContent=(S.Qin*1000).toFixed(0)+' L/s';
+ $('tOut').textContent=(S.Qout*1000).toFixed(0)+' L/s';
+ $('tLv').textContent=Math.round(frac*100)+'%';
+ $('lv').setAttribute('y1',surf);$('lv').setAttribute('y2',surf);$('tLv').setAttribute('y',surf+4);
+ $('wr').setAttribute('y',surf+3);$('wr').setAttribute('height',Math.max(0,360-surf));
+ let d='M252 '+(surf+3);
+ for(let x=252;x<=468;x+=8)d+=' L'+x+' '+(surf+Math.sin(x/22+clock*2)*2).toFixed(1);
+ $('wv').setAttribute('d',d+' L468 '+(surf+6)+' L252 '+(surf+6)+' Z');
+ $('valve').setAttribute('transform','scale(1 '+(.2+.8*U.valve*floatFrac(h)).toFixed(2)+')');
+ off.p1-=S.Qin*1000*.6*dt;off.p2-=S.Qout*1000*.6*dt;imp+=S.pm.n*500*dt;
+ $('p1').style.strokeDashoffset=off.p1;$('p2').style.strokeDashoffset=off.p2;
+ $('imp').setAttribute('transform','rotate('+imp.toFixed(1)+')');
+ $('sw').setAttribute('width',(share*240).toFixed(1));
+ $('tSup').textContent='Wind '+Math.round(share*100)+'%, grid '+Math.round((pump>0?1-share:0)*100)+'%';
+
+ $('pill').textContent=frac>=.95?'Near capacity':frac<=.15?'Low level':'Normal';
+ let m=linked?'Using live output from the wind simulator.':'Using the clean power slider.';
+ if(S.pm.sat)m='Pump cannot meet demand at this head.';
+ else if(S.V<=P.tank.Vmin+.01&&U.demand>0)m='Tank empty: demand cannot be served.';
+ else if(frac>.9&&floatFrac(h)<1)m='Float valve is throttling inflow near full.';
+ $('msg').textContent=m;
+}
+
+function frame(now){
+ const dt=Math.min(.1,(now-last)/1000);last=now;
+ if(!paused){const n=Math.ceil(dt/.05)||1;for(let i=0;i<n;i++)S=step(S,U,dt/n);clock+=dt;}
+ draw(paused?0:dt);requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

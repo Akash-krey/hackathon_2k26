@@ -1,0 +1,162 @@
+- generic [ref=f11e1]:
+  - generic [ref=f11e733]:
+    - complementary [ref=f11e734]:
+      - generic [ref=f11e735]:
+        - generic [ref=f11e742]:
+          - text: nexus
+          - generic [ref=f11e743]: URBAN SYSTEMS
+        - button "Collapse sidebar" [ref=f11e744] [cursor=pointer]
+      - generic [ref=f11e748]:
+        - generic [ref=f11e749]: M
+        - generic [ref=f11e750]:
+          - text: Metrovale City
+          - generic [ref=f11e751]: City operations
+      - navigation [ref=f11e754]:
+        - generic [ref=f11e755]:
+          - generic [ref=f11e756]: WORKSPACE
+          - button "Overview" [ref=f11e757] [cursor=pointer]
+        - button "Water management" [ref=f11e762] [cursor=pointer]
+        - button "Energy management" [ref=f11e768] [cursor=pointer]
+        - button "Demand forecasting" [ref=f11e773] [cursor=pointer]
+        - generic [ref=f11e777]:
+          - generic [ref=f11e778]: INTELLIGENCE
+          - button "Wind energy optimizer" [ref=f11e779] [cursor=pointer]
+        - button "Infrastructure map" [active] [ref=f11e786] [cursor=pointer]
+        - button "Sustainability" [ref=f11e792] [cursor=pointer]
+        - generic [ref=f11e797]:
+          - generic [ref=f11e798]: MANAGE
+          - button "Reports" [ref=f11e799] [cursor=pointer]
+        - button "Settings" [ref=f11e805] [cursor=pointer]
+      - generic [ref=f11e811]:
+        - generic [ref=f11e812]:
+          - generic [ref=f11e813]:
+            - text: SYSTEM STATUS
+            - generic [ref=f11e815]: LIVE
+          - generic [ref=f11e818]:
+            - generic [ref=f11e819]: Network health
+            - strong [ref=f11e820]: 98.4%
+        - generic [ref=f11e821]:
+          - generic [ref=f11e822]: JD
+          - generic [ref=f11e823]:
+            - text: Jordan Davis
+            - generic [ref=f11e824]: Operations lead
+    - main [ref=f11e829]:
+      - generic [ref=f11e830]:
+        - generic [ref=f11e831]:
+          - text: NEXUS
+          - generic [ref=f11e834]: Infrastructure map
+        - generic [ref=f11e835]:
+          - combobox "Language" [ref=f11e837]:
+            - option "English" [selected]
+            - option "தமிழ்"
+            - option "ಕನ್ನಡ"
+            - option "हिन्दी"
+          - generic [ref=f11e838]:
+            - textbox "Search assets or zones..." [ref=f11e842]
+            - generic [ref=f11e843]: ↵
+          - generic [ref=f11e844]:
+            - button "Simulation" [ref=f11e845] [cursor=pointer]
+            - button "Connected" [ref=f11e847] [cursor=pointer]
+          - button "4 unread alerts" [ref=f11e849] [cursor=pointer]:
+            - generic [ref=f11e853]: "4"
+          - button "Refresh data" [ref=f11e854] [cursor=pointer]
+      - generic [ref=f11e860]:
+        - generic [ref=f11e861]:
+          - generic [ref=f11e862]:
+            - generic [ref=f11e863]: CITY OPERATIONS / METROVALE
+            - heading "Infrastructure map" [level=1] [ref=f11e1344]
+            - paragraph [ref=f11e866]: Explore mapped dam locations and simulated operating metrics across Karnataka.
+          - generic [ref=f11e868]:
+            - text: Sat, Dec 5
+            - generic [ref=f11e870]: /
+            - text: DEMO ENVIRONMENT
+        - generic [ref=f11e1345]:
+          - generic [ref=f11e1346]:
+            - generic [ref=f11e1347]:
+              - generic [ref=f11e1348]:
+                - strong [ref=f11e1349]: Karnataka water infrastructure
+                - generic [ref=f11e1350]: Mapped dam locations · operating metrics are simulated
+              - combobox [ref=f11e1353]:
+                - option "All assets" [selected]
+                - option "Reservoir"
+            - generic [ref=f11e1354]:
+              - generic [ref=f11e1355]:
+                - generic:
+                  - generic:
+                    - img:
+                      - generic:
+                        - generic [ref=f11e1356] [cursor=pointer]
+                        - generic [ref=f11e1357] [cursor=pointer]
+                        - generic [ref=f11e1358] [cursor=pointer]
+                        - generic [ref=f11e1359] [cursor=pointer]
+                        - generic [ref=f11e1360] [cursor=pointer]
+                        - generic [ref=f11e1361] [cursor=pointer]
+                        - generic [ref=f11e1362] [cursor=pointer]
+                        - generic [ref=f11e1363] [cursor=pointer]
+                - generic:
+                  - generic [ref=f11e1364]:
+                    - button "Zoom in" [ref=f11e1365] [cursor=pointer]: +
+                    - button "Zoom out" [ref=f11e1366] [cursor=pointer]: −
+                  - generic [ref=f11e1367]:
+                    - link "Leaflet" [ref=f11e1368] [cursor=pointer]:
+                      - /url: https://leafletjs.com
+                    - text: "| ©"
+                    - link "OpenStreetMap" [ref=f11e1373] [cursor=pointer]:
+                      - /url: https://www.openstreetmap.org/copyright
+              - generic [ref=f11e1374]:
+                - strong [ref=f11e1375]: ASSET TYPES
+                - generic [ref=f11e1376]: Reservoir
+          - generic [ref=f11e1378]:
+            - generic [ref=f11e1379]:
+              - heading "Infrastructure assets" [level=2] [ref=f11e1380]
+              - generic [ref=f11e1381]: 8 ITEMS
+            - generic [ref=f11e1383]:
+              - button "Kabini Dam Reservoir · Mysuru Online" [ref=f11e1384] [cursor=pointer]:
+                - generic [ref=f11e1389]:
+                  - strong [ref=f11e1390]: Kabini Dam
+                  - generic [ref=f11e1391]: Reservoir · Mysuru
+                - generic [ref=f11e1392]: Online
+              - button "Harangi Dam Reservoir · Kodagu Online" [ref=f11e1396] [cursor=pointer]:
+                - generic [ref=f11e1401]:
+                  - strong [ref=f11e1402]: Harangi Dam
+                  - generic [ref=f11e1403]: Reservoir · Kodagu
+                - generic [ref=f11e1404]: Online
+              - button "Yagachi Dam Reservoir · Hassan Online" [ref=f11e1408] [cursor=pointer]:
+                - generic [ref=f11e1413]:
+                  - strong [ref=f11e1414]: Yagachi Dam
+                  - generic [ref=f11e1415]: Reservoir · Hassan
+                - generic [ref=f11e1416]: Online
+              - button "Bhadra Dam Reservoir · Shivamogga Online" [ref=f11e1420] [cursor=pointer]:
+                - generic [ref=f11e1425]:
+                  - strong [ref=f11e1426]: Bhadra Dam
+                  - generic [ref=f11e1427]: Reservoir · Shivamogga
+                - generic [ref=f11e1428]: Online
+              - button "Linganamakki Dam Reservoir · Shivamogga Online" [ref=f11e1432] [cursor=pointer]:
+                - generic [ref=f11e1437]:
+                  - strong [ref=f11e1438]: Linganamakki Dam
+                  - generic [ref=f11e1439]: Reservoir · Shivamogga
+                - generic [ref=f11e1440]: Online
+              - button "Kadra Dam Reservoir · Uttara Kannada Online" [ref=f11e1444] [cursor=pointer]:
+                - generic [ref=f11e1449]:
+                  - strong [ref=f11e1450]: Kadra Dam
+                  - generic [ref=f11e1451]: Reservoir · Uttara Kannada
+                - generic [ref=f11e1452]: Online
+              - button "Tungabhadra Dam Reservoir · Vijayanagara Online" [ref=f11e1456] [cursor=pointer]:
+                - generic [ref=f11e1461]:
+                  - strong [ref=f11e1462]: Tungabhadra Dam
+                  - generic [ref=f11e1463]: Reservoir · Vijayanagara
+                - generic [ref=f11e1464]: Online
+              - button "Supa Dam Reservoir · Uttara Kannada Online" [ref=f11e1468] [cursor=pointer]:
+                - generic [ref=f11e1473]:
+                  - strong [ref=f11e1474]: Supa Dam
+                  - generic [ref=f11e1475]: Reservoir · Uttara Kannada
+                - generic [ref=f11e1476]: Online
+            - generic [ref=f11e1480]: Dam locations sourced from OpenStreetMap; telemetry, status and metrics are simulated.
+        - generic [ref=f11e1258]:
+          - generic [ref=f11e1259]: © 2025 NEXUS Urban Systems
+          - generic [ref=f11e1260]: Demonstration data · Indicative values only
+          - link "Map © OpenStreetMap" [ref=f11e1262] [cursor=pointer]:
+            - /url: https://www.openstreetmap.org/copyright
+    - button "Open NEXUS assistant" [ref=f11e1264] [cursor=pointer]:
+      - generic [ref=f11e1268]: Ask NEXUS
+  - generic [aria-hidden] [ref=f11e673]: "30"

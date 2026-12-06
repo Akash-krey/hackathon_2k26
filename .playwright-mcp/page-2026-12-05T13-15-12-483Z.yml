@@ -1,0 +1,230 @@
+- generic [ref=e1]:
+  - generic [ref=e55]:
+    - complementary [ref=e56]:
+      - generic [ref=e57]:
+        - generic [ref=e64]:
+          - text: nexus
+          - generic [ref=e65]: URBAN SYSTEMS
+        - button "Collapse sidebar" [ref=e66] [cursor=pointer]
+      - generic [ref=e70]:
+        - generic [ref=e71]: M
+        - generic [ref=e72]:
+          - text: Metrovale City
+          - generic [ref=e73]: City operations
+      - navigation [ref=e76]:
+        - generic [ref=e77]:
+          - generic [ref=e78]: WORKSPACE
+          - button "Overview" [ref=e79] [cursor=pointer]
+        - button "Water management" [ref=e84] [cursor=pointer]
+        - button "Energy management" [ref=e90] [cursor=pointer]
+        - button "Demand forecasting" [ref=e95] [cursor=pointer]
+        - generic [ref=e99]:
+          - generic [ref=e100]: INTELLIGENCE
+          - button "Wind energy optimizer" [active] [ref=e101] [cursor=pointer]
+        - button "Infrastructure map" [ref=e108] [cursor=pointer]
+        - button "Sustainability" [ref=e114] [cursor=pointer]
+        - generic [ref=e119]:
+          - generic [ref=e120]: MANAGE
+          - button "Reports" [ref=e121] [cursor=pointer]
+        - button "Settings" [ref=e127] [cursor=pointer]
+      - generic [ref=e133]:
+        - generic [ref=e134]:
+          - generic [ref=e135]:
+            - text: SYSTEM STATUS
+            - generic [ref=e137]: LIVE
+          - generic [ref=e140]:
+            - generic [ref=e141]: Network health
+            - strong [ref=e142]: 98.4%
+        - generic [ref=e143]:
+          - generic [ref=e144]: JD
+          - generic [ref=e145]:
+            - text: Jordan Davis
+            - generic [ref=e146]: Operations lead
+    - main [ref=e151]:
+      - generic [ref=e152]:
+        - generic [ref=e153]:
+          - text: NEXUS
+          - generic [ref=e156]: Wind energy optimizer
+        - generic [ref=e157]:
+          - combobox "Language" [ref=e159]:
+            - option "English" [selected]
+            - option "தமிழ்"
+            - option "ಕನ್ನಡ"
+            - option "हिन्दी"
+          - generic [ref=e160]:
+            - textbox "Search assets or zones..." [ref=e164]
+            - generic [ref=e165]: ↵
+          - generic [ref=e166]:
+            - button "Simulation" [ref=e167] [cursor=pointer]
+            - button "Connected" [ref=e169] [cursor=pointer]
+          - button "4 unread alerts" [ref=e171] [cursor=pointer]:
+            - generic [ref=e175]: "4"
+          - button "Refresh data" [ref=e176] [cursor=pointer]
+      - generic [ref=e182]:
+        - generic [ref=e183]:
+          - generic [ref=e184]:
+            - generic [ref=e185]: CITY OPERATIONS / METROVALE
+            - heading "Wind energy optimizer" [level=1] [ref=e815]
+            - paragraph [ref=e188]: Forecast clean wind power and schedule pumping around renewable windows.
+          - generic [ref=e190]:
+            - text: Sat, Dec 5
+            - generic [ref=e192]: /
+            - text: DEMO ENVIRONMENT
+        - generic [ref=e816]:
+          - generic [ref=e819]:
+            - strong [ref=e820]: Energy-aware pump dispatch
+            - paragraph [ref=e821]: Compare feasible schedules, avoid inefficient part-load operation, and prioritize energy savings while respecting demand, capacity and reservoir reserve.
+          - generic [ref=e822]: ENERGY-AWARE MODEL
+        - generic [ref=e824]:
+          - generic [ref=e825]:
+            - generic [ref=e826]:
+              - heading "48-hour wind forecast" [level=2] [ref=e827]
+              - generic [ref=e828]:
+                - generic [ref=e829]: Demo forecast
+                - button "Refresh Open-Meteo forecast" [ref=e831] [cursor=pointer]
+            - generic [ref=e836]:
+              - generic [ref=e837]: Wind speed (m/s)
+              - generic [ref=e839]: Clean score
+              - generic [ref=e841]: Clean-power window ≥60
+            - application [ref=e846]:
+              - generic [ref=e993]:
+                - generic [ref=e994]:
+                  - generic [ref=e995]: Dec 5 6 PM
+                  - generic [ref=e997]: Dec 6 12 AM
+                  - generic [ref=e999]: Dec 6 6 AM
+                  - generic [ref=e1001]: Dec 6 12 PM
+                  - generic [ref=e1003]: Dec 6 6 PM
+                  - generic [ref=e1005]: Dec 7 12 AM
+                  - generic [ref=e1007]: Dec 7 6 AM
+                  - generic [ref=e1009]: Dec 7 12 PM
+                - generic [ref=e1011]:
+                  - generic [ref=e1012]: "0"
+                  - generic [ref=e1014]: "3"
+                  - generic [ref=e1016]: "6"
+                  - generic [ref=e1018]: "9"
+                  - generic [ref=e1020]: "12"
+                - generic [ref=e1022]:
+                  - generic [ref=e1023]: "0"
+                  - generic [ref=e1025]: "25"
+                  - generic [ref=e1027]: "50"
+                  - generic [ref=e1029]: "75"
+                  - generic [ref=e1031]: "100"
+            - generic [ref=e1033]: Forecast values are indicative. Open-Meteo/XGBoost needs the API and MySQL service; demo values are simulated.
+          - generic [ref=e1034]:
+            - generic [ref=e1035]:
+              - heading "Recommended run times" [level=2] [ref=e1036]
+              - generic [ref=e1037]: READY
+            - paragraph [ref=e1039]: Run the optimiser to see clean-power windows that fit tank and pressure limits.
+            - generic [ref=e1040]: No run-time recommendation yet.
+        - generic [ref=e1041]:
+          - generic [ref=e1042]:
+            - generic [ref=e1043]:
+              - generic [ref=e1044]:
+                - text: SYSTEM PARAMETERS
+                - heading "Operating constraints" [level=2] [ref=e1045]
+              - button "Reset inputs" [ref=e1046] [cursor=pointer]
+            - generic [ref=e1052]:
+              - generic [ref=e1053]:
+                - generic [ref=e1054]: Daily water demand
+                - generic [ref=e1055]:
+                  - spinbutton "Daily water demand ML" [ref=e1056]: "228"
+                  - generic [ref=e1057]: ML
+              - generic [ref=e1058]:
+                - generic [ref=e1059]: Available water supply
+                - generic [ref=e1060]:
+                  - spinbutton "Available water supply ML" [ref=e1061]: "270"
+                  - generic [ref=e1062]: ML
+              - generic [ref=e1063]:
+                - generic [ref=e1064]: Number of pumps
+                - generic [ref=e1065]:
+                  - spinbutton "Number of pumps units" [ref=e1066]: "8"
+                  - generic [ref=e1067]: units
+              - generic [ref=e1068]:
+                - generic [ref=e1069]: Capacity per pump
+                - generic [ref=e1070]:
+                  - spinbutton "Capacity per pump ML/day" [ref=e1071]: "48"
+                  - generic [ref=e1072]: ML/day
+              - generic [ref=e1073]:
+                - generic [ref=e1074]: Grid tariff
+                - generic [ref=e1075]:
+                  - spinbutton "Grid tariff $/kWh" [ref=e1076]: "0.16"
+                  - generic [ref=e1077]: $/kWh
+              - generic [ref=e1078]:
+                - generic [ref=e1079]: Solar available
+                - generic [ref=e1080]:
+                  - spinbutton "Solar available MWh" [ref=e1081]: "24"
+                  - generic [ref=e1082]: MWh
+              - generic [ref=e1083]:
+                - generic [ref=e1084]: Reservoir capacity
+                - generic [ref=e1085]:
+                  - spinbutton "Reservoir capacity ML" [ref=e1086]: "420"
+                  - generic [ref=e1087]: ML
+              - generic [ref=e1088]:
+                - generic [ref=e1089]: Current reservoir level
+                - generic [ref=e1090]:
+                  - spinbutton "Current reservoir level ML" [ref=e1091]: "272"
+                  - generic [ref=e1092]: ML
+              - generic [ref=e1093]:
+                - generic [ref=e1094]: Minimum reserve
+                - generic [ref=e1095]:
+                  - spinbutton "Minimum reserve %" [ref=e1096]: "25"
+                  - generic [ref=e1097]: "%"
+              - generic [ref=e1098]:
+                - generic [ref=e1099]: Current water loss
+                - generic [ref=e1100]:
+                  - spinbutton "Current water loss %" [ref=e1101]: "8.6"
+                  - generic [ref=e1102]: "%"
+              - generic [ref=e1103]:
+                - generic [ref=e1104]: Minimum pressure
+                - generic [ref=e1105]:
+                  - spinbutton "Minimum pressure bar" [ref=e1106]: "1"
+                  - generic [ref=e1107]: bar
+              - generic [ref=e1108]:
+                - generic [ref=e1109]: Maximum pressure
+                - generic [ref=e1110]:
+                  - spinbutton "Maximum pressure bar" [ref=e1111]: "4.5"
+                  - generic [ref=e1112]: bar
+            - generic [ref=e1113]:
+              - generic [ref=e1114]:
+                - generic [ref=e1115]: OBJECTIVE PRIORITIES
+                - strong [ref=e1116]: Weighted optimisation
+              - button "Prioritise energy" [ref=e1117] [cursor=pointer]
+              - generic [ref=e1118]: 100% total
+            - generic [ref=e1119]:
+              - generic [ref=e1120]:
+                - generic [ref=e1121]:
+                  - text: Cost minimisation
+                  - generic [ref=e1122]: 15%
+                - slider "Cost minimisation 15%" [ref=e1123]: "15"
+              - generic [ref=e1124]:
+                - generic [ref=e1125]:
+                  - text: Energy efficiency
+                  - generic [ref=e1126]: 60%
+                - slider "Energy efficiency 60%" [ref=e1127]: "60"
+              - generic [ref=e1128]:
+                - generic [ref=e1129]:
+                  - text: Water conservation
+                  - generic [ref=e1130]: 15%
+                - slider "Water conservation 15%" [ref=e1131]: "15"
+              - generic [ref=e1132]:
+                - generic [ref=e1133]:
+                  - text: Carbon reduction
+                  - generic [ref=e1134]: 10%
+                - slider "Carbon reduction 10%" [ref=e1135]: "10"
+            - button "RUN OPTIMISATION" [ref=e1136] [cursor=pointer]
+            - generic [ref=e1141]: Energy and load-efficiency results are model estimates, not measured savings. Feasibility constraints are checked before recommending a schedule.
+          - generic [ref=e1146]:
+            - heading "Ready to optimise" [level=3] [ref=e1150]
+            - paragraph [ref=e1151]: Adjust system inputs and objective weights, then run the solver to generate a schedule and measurable comparisons.
+            - generic [ref=e1152]:
+              - generic [ref=e1153]: Capacity constraints
+              - generic [ref=e1156]: Reservoir reserve
+              - generic [ref=e1159]: Renewable availability
+        - generic [ref=e653]:
+          - generic [ref=e654]: © 2025 NEXUS Urban Systems
+          - generic [ref=e655]: Demonstration data · Indicative values only
+          - link "Map © OpenStreetMap" [ref=e657] [cursor=pointer]:
+            - /url: https://www.openstreetmap.org/copyright
+    - button "Open NEXUS assistant" [ref=e659] [cursor=pointer]:
+      - generic [ref=e663]: Ask NEXUS
+  - generic [aria-hidden] [ref=e664]: "25"

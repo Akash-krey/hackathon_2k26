@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Activity, AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, Bell,
   Check, ChevronDown, ChevronRight, CircleHelp, CloudSun,
@@ -10,16 +10,23 @@ import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ComposedChart,
   Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
+import { Chart as ChartJS, registerables, type Chart as ChartInstance } from 'chart.js'
+import { fetchLeakAlerts, fetchLeakVisual, type LeakAlert, type LeakVisual } from './leaks'
 import {
   alerts as initialAlerts, dailySeries, infrastructure, monthlySeries, pumpRows,
   zones, type AlertItem, type Infrastructure,
 } from './data'
 import { optimize, type OptimizationInput, type OptimizationResult } from './optimization'
+import {
+  createDemoWindForecast, fetchWindForecast, fetchWindRecommendations,
+  type WindForecastPoint, type WindRecommendationResponse,
+} from './wind'
 import { isSupabaseConfigured, supabase } from './supabase'
 import Chatbot from './Chatbot'
-import ReservoirDemo from './ReservoirDemo'
 import { LanguageSelector, LocalizationProvider, useLocalization } from './i18n'
 import './App.css'
+
+ChartJS.register(...registerables)
 
 type PageId = 'overview' | 'water' | 'energy' | 'forecast' | 'optimization' | 'map' | 'sustainability' | 'reports' | 'settings'
 type ForecastKind = 'Water demand' | 'Energy demand'
@@ -30,7 +37,7 @@ const navigation: { id: PageId; label: string; icon: typeof Activity; group?: st
   { id: 'water', label: 'Water management', icon: Droplets },
   { id: 'energy', label: 'Energy management', icon: Zap },
   { id: 'forecast', label: 'Demand forecasting', icon: Activity },
-  { id: 'optimization', label: 'Optimisation engine', icon: SlidersHorizontal, group: 'INTELLIGENCE' },
+  { id: 'optimization', label: 'Wind energy optimizer', icon: Wind, group: 'INTELLIGENCE' },
   { id: 'map', label: 'Infrastructure map', icon: MapPin },
   { id: 'sustainability', label: 'Sustainability', icon: Leaf },
   { id: 'reports', label: 'Reports', icon: Download, group: 'MANAGE' },
@@ -42,8 +49,8 @@ const titles: Record<PageId, { title: string; subtitle: string }> = {
   water: { title: 'Water management', subtitle: 'Monitor supply, distribution, storage and network losses.' },
   energy: { title: 'Energy management', subtitle: 'Track energy use, operating efficiency and renewable generation.' },
   forecast: { title: 'Demand forecasting', subtitle: 'Explore a transparent baseline forecast for upcoming demand.' },
-  optimization: { title: 'Optimisation engine', subtitle: 'Find a feasible operating schedule across cost, energy and carbon.' },
-  map: { title: 'Infrastructure map', subtitle: 'Explore operational assets across the city network.' },
+  optimization: { title: 'Wind energy optimizer', subtitle: 'Forecast clean wind power, schedule pumping and simulate turbine output.' },
+  map: { title: 'Infrastructure map', subtitle: 'Explore mapped dam locations and simulated operating metrics across Karnataka.' },
   sustainability: { title: 'Sustainability analytics', subtitle: 'Measure environmental performance with transparent formulas.' },
   reports: { title: 'Reports', subtitle: 'Build and export a concise performance report for your team.' },
   settings: { title: 'Settings', subtitle: 'Manage your demonstration data and optional connections.' },
@@ -161,7 +168,8 @@ function StatCard({ title, value, unit, change, changeLabel, icon: Icon, tone = 
 const baseOptimisation: OptimizationInput = {
   demandMl: 228, supplyMl: 270, pumpCount: 8, pumpCapacityMlDay: 48, tariff: 0.16,
   solarMwh: 24, reservoirCapacityMl: 420, reservoirLevelMl: 272, reservePercent: 25,
-  waterLossPercent: 8.6, weights: { cost: 15, energy: 60, water: 15, carbon: 10 },
+  waterLossPercent: 8.6, pressureMinBar: 1, pressureMaxBar: 4.5,
+  weights: { cost: 15, energy: 60, water: 15, carbon: 10 },
 }
 
 function AppContent() {
@@ -192,6 +200,11 @@ function AppContent() {
   })
   const [optimizationResult, setOptimizationResult] = useState<OptimizationResult | null>(null)
   const [optimizationError, setOptimizationError] = useState('')
+  const [windForecast, setWindForecast] = useState<WindForecastPoint[]>(() => createDemoWindForecast())
+  const [windSource, setWindSource] = useState('Demo forecast')
+  const [windLoading, setWindLoading] = useState(false)
+  const [windError, setWindError] = useState('')
+  const [windRecommendations, setWindRecommendations] = useState<WindRecommendationResponse | null>(null)
   const [alertsList, setAlertsList] = useState<AlertItem[]>(() => {
     try { return JSON.parse(localStorage.getItem('nexus-alerts') || 'null') || initialAlerts } catch { return initialAlerts }
   })
@@ -283,6 +296,19 @@ function AppContent() {
     return { historical, projected, mean, trend }
   }, [dataMode, connectedSeries, forecastDays, forecastKind, forecastZone, now])
 
+  useEffect(() => {
+    if (forecastKind !== 'Water demand') return
+    const dailyForecast = forecastData.projected[0]
+    if (!dailyForecast) return
+    const simulatorDemandLps = Math.min(150, Math.max(0, dailyForecast.forecast / 228.4 * 85))
+    localStorage.setItem('nexus.demand.forecast', JSON.stringify({
+      source: 'NEXUS daily water-demand baseline, evenly distributed by hour',
+      forecast_day: dailyForecast.day,
+      daily_demand_ml_day: dailyForecast.forecast,
+      hourly_demand_lps: Array.from({ length: 24 }, () => Number(simulatorDemandLps.toFixed(1))),
+    }))
+  }, [forecastData, forecastKind])
+
   const insights = useMemo(() => {
     const highLoss = [...zones].sort((a, b) => b.loss - a.loss)[0]
     return [
@@ -306,11 +332,49 @@ function AppContent() {
   const runOptimization = () => {
     setOptimizationError('')
     try {
-      setOptimizationResult(optimize(optimizationInput))
+      const forecast = windForecast.slice(0, 24).map((point) => ({
+        hour: new Date(point.ts).getHours(),
+        cleanScore: point.clean_score,
+        availableMwh: point.available_mwh,
+      }))
+      setOptimizationResult(optimize({ ...optimizationInput, windForecast: forecast }))
       showToast('Optimisation completed. Feasibility checks passed.')
     } catch (error) {
       setOptimizationResult(null)
       setOptimizationError(error instanceof Error ? error.message : 'Unable to run optimisation.')
+    }
+  }
+
+  const refreshWindForecast = async () => {
+    setWindLoading(true)
+    setWindError('')
+    setWindRecommendations(null)
+    setOptimizationResult(null)
+    try {
+      const response = await fetchWindForecast(48)
+      setWindForecast(response.forecast)
+      setWindSource(response.model_version)
+      try {
+        const recommendation = await fetchWindRecommendations({
+          demandMl: optimizationInput.demandMl / (1 - optimizationInput.waterLossPercent / 100),
+          pumpCount: optimizationInput.pumpCount,
+          pumpCapacityMlDay: optimizationInput.pumpCapacityMlDay,
+          reservoirCapacityMl: optimizationInput.reservoirCapacityMl,
+          reservoirLevelMl: optimizationInput.reservoirLevelMl,
+          reservePercent: optimizationInput.reservePercent,
+          pressureMinBar: optimizationInput.pressureMinBar ?? 1,
+          pressureMaxBar: optimizationInput.pressureMaxBar ?? 4.5,
+          turbineCapacityMw: 2,
+        })
+        setWindRecommendations(recommendation)
+      } catch (error) {
+        setWindRecommendations(null)
+        setWindError(error instanceof Error ? error.message : 'Forecast generated, but run-time recommendations could not be loaded.')
+      }
+    } catch (error) {
+      setWindError(error instanceof Error ? error.message : 'Unable to load the Open-Meteo wind forecast.')
+    } finally {
+      setWindLoading(false)
     }
   }
 
@@ -591,7 +655,7 @@ function AppContent() {
     if (page === 'water') return <WaterPage data={waterData} range={waterRange} setRange={setWaterRange} zone={zoneFilter} setZone={setZoneFilter} assets={filteredInfra} summary={connectedSummary} onNavigate={setPage} />
     if (page === 'energy') return <EnergyPage data={currentSeries} summary={connectedSummary} />
     if (page === 'forecast') return <ForecastPage kind={forecastKind} setKind={setForecastKind} days={forecastDays} setDays={setForecastDays} zone={forecastZone} setZone={setForecastZone} historical={forecastData.historical} projected={forecastData.projected} mean={forecastData.mean} trend={forecastData.trend} />
-    if (page === 'optimization') return <OptimizationPage input={optimizationInput} setInput={setOptimizationInput} result={optimizationResult} error={optimizationError} onRun={runOptimization} />
+    if (page === 'optimization') return <OptimizationPage input={optimizationInput} setInput={(value) => { setOptimizationInput(value); setOptimizationResult(null); setWindRecommendations(null) }} result={optimizationResult} error={optimizationError} onRun={runOptimization} windForecast={windForecast} windSource={windSource} windLoading={windLoading} windError={windError} windRecommendations={windRecommendations} onRefreshWind={refreshWindForecast} />
     if (page === 'map') return <MapPage onSelect={setAssetDetail} />
     if (page === 'sustainability') return <SustainabilityPage />
     if (page === 'reports') return <ReportsPage zone={reportZone} setZone={setReportZone} period={reportPeriod} setPeriod={setReportPeriod} ready={reportReady} setReady={setReportReady} onCsv={generateCsv} onPdf={generatePdf} generatedAt={now} />
@@ -642,7 +706,7 @@ function AppContent() {
           </div>
         </header>
         <div className="page-content">
-          <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-dot" />{t('CITY OPERATIONS / METROVALE')}</div><h1>{t(current.title)}</h1><p>{t(current.subtitle)}</p></div><div className="heading-right"><div className="time-stamp"><span className="live-dot" />{now.toLocaleDateString({ en: 'en-US', ta: 'ta-IN', kn: 'kn-IN', hi: 'hi-IN' }[locale], { weekday: 'short', month: 'short', day: 'numeric' })}<span className="divider">/</span> {t(dataMode === 'connected' ? 'CONNECTED DATA' : 'DEMO ENVIRONMENT')}</div>{page === 'overview' && <button className="primary-btn" onClick={() => setPage('optimization')}><Play size={14} fill="currentColor" /> {t('Run optimisation')}</button>}</div></div>
+          <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-dot" />{t('CITY OPERATIONS / METROVALE')}</div><h1>{t(current.title)}</h1><p>{t(current.subtitle)}</p></div><div className="heading-right"><div className="time-stamp"><span className="live-dot" />{now.toLocaleDateString({ en: 'en-US', ta: 'ta-IN', kn: 'kn-IN', hi: 'hi-IN' }[locale], { weekday: 'short', month: 'short', day: 'numeric' })}<span className="divider">/</span> {t(dataMode === 'connected' ? 'CONNECTED DATA' : 'DEMO ENVIRONMENT')}</div>{page === 'overview' && <button className="primary-btn" onClick={() => setPage('optimization')}><Wind size={14} /> {t('Open wind optimizer')}</button>}</div></div>
           {renderPage()}
           <footer className="page-footer"><span>© 2025 NEXUS Urban Systems</span><span><span className="sim-dot" />{dataMode === 'connected' ? 'Connected water & energy readings · other indicators remain simulated' : 'Demonstration data · Indicative values only'}</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Map © OpenStreetMap</a></footer>
         </div>
@@ -750,6 +814,8 @@ function WaterPage({ data, range, setRange, zone, setZone, assets, summary, onNa
   return (
     <>
       <div className="page-toolbar"><div className="filter-set"><label>{t('ZONE')} <select value={zone} onChange={(event) => setZone(event.target.value)}><option value="All zones">{t('All zones')}</option>{zones.filter((item) => item.name !== 'All zones').map((item) => <option key={item.name}>{item.name}</option>)}</select></label><label>{t('PERIOD')} <select value={range} onChange={(event) => setRange(event.target.value)}>{['Last 7 days', 'Last 30 days', 'Last 90 days'].map((value) => <option key={value} value={value}>{t(value)}</option>)}</select></label></div><Badge tone="green">NETWORK NORMAL</Badge></div>
+      <LeakDetectionCard />
+      <SimulatorFrameCard title="Reservoir flow simulator" src="./reservoir_simulator.html" height={980} />
       <div className="stats-grid four-stats">
         <StatCard title="Water supplied" value={number(supplied, 1)} unit="ML / day" change={summary ? 'LIVE' : '1.8%'} changeLabel={summary ? 'connected reading' : 'vs last month'} icon={Droplets} />
         <StatCard title="Water consumed" value={number(consumed, 1)} unit="ML / day" change={summary ? 'LIVE' : '2.4%'} changeLabel={summary ? 'connected reading' : 'vs last month'} icon={Waves} tone="blue" />
@@ -762,9 +828,178 @@ function WaterPage({ data, range, setRange, zone, setZone, assets, summary, onNa
         <Card className="chart-card"><SectionTitle title="Distribution by zone" action={<span className="select-simple">{t('TODAY')}</span>} /><div className="zone-bars">{zones.filter((item) => item.name !== 'All zones').map((item) => <div className="zone-bar-row" key={item.name}><span>{t(item.name)}</span><div className="progress-track"><i style={{ width: `${Math.min(100, (item.demand / 86) * 100)}%` }} /></div><strong>{item.demand} ML</strong></div>)}</div></Card>
         <Card className="chart-card loss-card"><SectionTitle title="Water loss analysis" action={<Badge tone="amber">ATTENTION</Badge>} /><div className="loss-summary"><div className="loss-number">8.6<span>%</span></div><div className="loss-copy"><strong>{t('Non-revenue water')}</strong><span>{t('Target threshold')} <b>&lt; 7.0%</b></span><span className="trend-positive"><ArrowDownRight size={13} /> {t('0.8% this month')}</span></div></div><div className="loss-bar"><span>249.8 ML {t('supplied')}</span><div><i style={{ width: '91.4%' }} /><b /></div><span>228.4 ML {t('consumed')}</span></div><div className="loss-foot"><span>21.4 ML {t('estimated daily loss')}</span><button className="text-link" onClick={() => onNavigate('settings')}>{t('View leakage alerts')} <ArrowRight size={12} /></button></div></Card>
       </div>
-      <ReservoirDemo />
       <Card className="table-card"><SectionTitle title="Water infrastructure" action={<div className="table-actions"><Badge tone="muted">{assets.length} ASSETS</Badge><button className="outline-btn" onClick={exportAssets}><Download size={13} /> Export</button></div>} /><div className="table-scroll"><table><thead><tr><th>ASSET ID</th><th>ZONE</th><th>DAILY SUPPLY</th><th>CONSUMPTION</th><th>RESERVOIR</th><th>LEAKAGE STATUS</th><th>OPERATIONAL</th></tr></thead><tbody>{assets.map((asset) => <tr key={asset.id}><td><span className="asset-table-id">{asset.id}</span></td><td>{asset.zone}</td><td>{asset.throughput} ML</td><td>{number(asset.throughput * 0.914, 1)} ML</td><td><span className="reservoir-cell">{asset.type === 'Reservoir' ? '68.2%' : '—'}</span></td><td><Badge tone={asset.alerts > 0 ? 'amber' : 'green'}>{asset.alerts > 0 ? 'Review' : 'Normal'}</Badge></td><td><Badge tone="green">{asset.status}</Badge></td></tr>)}</tbody></table></div></Card>
     </>
+  )
+}
+
+function SimulatorFrameCard({ title, src, height }: { title: string; src: string; height: number }) {
+  return (
+    <Card className="simulator-frame-card">
+      <SectionTitle title={title} action={<Badge tone="blue">INTERACTIVE SIMULATOR</Badge>} />
+      <iframe className="simulator-frame" src={src} title={title} height={height} loading="lazy" />
+    </Card>
+  )
+}
+
+const defaultLeakArea = 0.00001
+
+function LeakDetectionCard() {
+  const [leakArea, setLeakArea] = useState(defaultLeakArea)
+  const [visual, setVisual] = useState<LeakVisual | null>(null)
+  const [alerts, setAlerts] = useState<LeakAlert[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const chartRef = useRef<ChartInstance<'line'> | null>(null)
+  const initialRunStarted = useRef(false)
+
+  const loadLeakVisual = useCallback(async (area: number) => {
+    setLoading(true)
+    setError('')
+    try {
+      const result = await fetchLeakVisual(area)
+      setVisual(result)
+      if (!result.persistence.saved) {
+        setError(`Simulation loaded, but its result was not saved: ${result.persistence.error ?? 'MySQL is unavailable.'}`)
+      }
+      try {
+        const recentAlerts = await fetchLeakAlerts()
+        setAlerts(recentAlerts.alerts)
+        if (!recentAlerts.available && recentAlerts.error !== result.persistence.error) {
+          const alertMessage = `Recent alerts unavailable: ${recentAlerts.error ?? 'MySQL is unavailable.'}`
+          setError((current) => current ? `${current} ${alertMessage}` : `Simulation loaded. ${alertMessage}`)
+        }
+      } catch (alertError) {
+        const alertMessage = alertError instanceof Error
+          ? `Recent alerts could not be read: ${alertError.message}`
+          : 'Recent alerts could not be read.'
+        setError((current) => current ? `${current} ${alertMessage}` : `Simulation loaded. ${alertMessage}`)
+      }
+    } catch (simulationError) {
+      setError(simulationError instanceof Error ? simulationError.message : 'Leak simulation failed.')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (initialRunStarted.current) return
+    initialRunStarted.current = true
+    void loadLeakVisual(defaultLeakArea)
+  }, [loadLeakVisual])
+
+  useEffect(() => {
+    if (!canvasRef.current || !visual) return
+    chartRef.current?.destroy()
+    chartRef.current = new ChartJS(canvasRef.current, {
+      type: 'line',
+      data: {
+        labels: visual.hours,
+        datasets: [
+          { label: 'Normal day', data: visual.normal_pressure, borderColor: '#4d9dff', backgroundColor: '#4d9dff', pointRadius: 2, tension: 0.25 },
+          { label: 'Leak day', data: visual.leaking_pressure, borderColor: '#ef6262', backgroundColor: '#ef6262', pointRadius: 2, tension: 0.25 },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { intersect: false, mode: 'index' },
+        plugins: { legend: { labels: { color: '#b7c4d5', usePointStyle: true, boxWidth: 8 } } },
+        scales: {
+          x: {
+            title: { display: true, text: 'Hour of day (h)', color: '#9aabc0' },
+            ticks: { color: '#8597ad', maxTicksLimit: 12 },
+            grid: { color: '#263447' },
+          },
+          y: {
+            title: { display: true, text: 'Pressure (m)', color: '#9aabc0' },
+            ticks: { color: '#8597ad' },
+            grid: { color: '#263447' },
+          },
+        },
+      },
+    })
+    return () => {
+      chartRef.current?.destroy()
+      chartRef.current = null
+    }
+  }, [visual])
+
+  const bounds = visual ? {
+    minX: Math.min(...visual.nodes.map((node) => node.x)),
+    maxX: Math.max(...visual.nodes.map((node) => node.x)),
+    minY: Math.min(...visual.nodes.map((node) => node.y)),
+    maxY: Math.max(...visual.nodes.map((node) => node.y)),
+    maxDrop: Math.max(0, ...visual.nodes.map((node) => node.drop)),
+  } : null
+  const pointFor = (x: number, y: number) => {
+    if (!bounds) return { x: 0, y: 0 }
+    const padding = 44
+    return {
+      x: padding + (x - bounds.minX) / (bounds.maxX - bounds.minX || 1) * 632,
+      y: padding + (bounds.maxY - y) / (bounds.maxY - bounds.minY || 1) * 232,
+    }
+  }
+  const nodeColor = (drop: number) => {
+    const ratio = bounds?.maxDrop ? Math.max(0, Math.min(1, drop / bounds.maxDrop)) : 0
+    const red = Math.round(59 + (239 - 59) * ratio)
+    const green = Math.round(130 + (68 - 130) * ratio)
+    const blue = Math.round(246 + (68 - 246) * ratio)
+    return `rgb(${red}, ${green}, ${blue})`
+  }
+
+  return (
+    <div className="leak-feature">
+      <div className="stats-grid three-stats leak-summary">
+        <StatCard title="Leaks detected" value={visual ? '1' : '—'} unit={visual ? 'suspect' : 'unavailable'} change={visual ? visual.suspect.id : 'API offline'} changeLabel={visual ? 'largest pressure drop' : 'start FastAPI'} icon={AlertTriangle} tone="amber" />
+        <StatCard title="Energy wasted by leaks" value={visual ? number(visual.kwh_day, 1) : '—'} unit="kWh / day" change={visual ? 'WNTR model' : 'waiting'} changeLabel="estimated pumping energy" icon={Zap} tone="violet" />
+        <StatCard title="Water lost to leaks" value={visual ? number(visual.m3_day, 1) : '—'} unit="m³ / day" change={visual ? `Leak ${visual.leak_node}` : 'waiting'} changeLabel="simulated daily volume" icon={Droplets} tone="blue" />
+      </div>
+      <Card className="leak-detection-card">
+        <SectionTitle title="Leak detection" action={<Badge tone={visual ? 'blue' : 'amber'}>{visual?.source ?? 'SYNTHETIC MODEL'}</Badge>} />
+        <div className="leak-controls">
+          <label htmlFor="leak-area">Leak opening area <strong>{number(leakArea * 1_000_000, 0)} mm²</strong></label>
+          <input id="leak-area" type="range" min="1" max="50" step="1" value={Math.round(leakArea * 1_000_000)} onChange={(event) => setLeakArea(Number(event.target.value) / 1_000_000)} />
+          <button className="primary-btn" onClick={() => void loadLeakVisual(leakArea)} disabled={loading}><Play size={13} fill="currentColor" />{loading ? 'Running…' : 'Run'}</button>
+        </div>
+        {error && <p className="leak-error" role="alert">{error}</p>}
+        {visual && <p className="leak-loss-line">Leak loses <strong>{number(visual.m3_day, 2)} m³/day</strong>, wasting <strong>{number(visual.kwh_day, 2)} kWh/day</strong> · true leak {visual.leak_node} · suspected {visual.suspect.id} ({number(visual.suspect.drop, 2)} m drop)</p>}
+        <div className="leak-visual-grid">
+          <div className="leak-map-wrap">
+            {visual && bounds && <svg className="leak-network-map" viewBox="0 0 720 320" role="img" aria-label="Synthetic pipe network colored by pressure drop; y-axis is flipped">
+              {visual.links.map((link) => {
+                const start = pointFor(link.x1, link.y1)
+                const end = pointFor(link.x2, link.y2)
+                return <line key={link.id} x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke="#657386" strokeWidth="3" strokeLinecap="round" />
+              })}
+              {visual.nodes.map((node) => {
+                const point = pointFor(node.x, node.y)
+                const radius = 5 + (bounds.maxDrop ? Math.max(0, node.drop) / bounds.maxDrop * 6 : 0)
+                const isSuspect = node.id === visual.suspect.id
+                return <g key={node.id}>
+                  {isSuspect && <circle cx={point.x} cy={point.y} r={radius + 7} fill="none" stroke="#ff5c61" strokeWidth="2.5" />}
+                  <circle cx={point.x} cy={point.y} r={radius} fill={nodeColor(node.drop)} stroke="#dbe8f6" strokeWidth="1.5" />
+                  <text x={point.x + 10} y={point.y - 10} className="leak-map-label">{node.id}</text>
+                  {isSuspect && <text x={point.x + 12} y={point.y + 16} className="leak-suspect-label">Suspected leak</text>}
+                </g>
+              })}
+            </svg>}
+            {!visual && !loading && <div className="leak-empty">Start FastAPI to load the WNTR network visualization.</div>}
+            {loading && !visual && <div className="leak-empty">Running normal and leak-day simulations…</div>}
+            <div className="leak-map-legend"><span><i className="leak-legend-blue" /> lower pressure drop</span><span><i className="leak-legend-red" /> higher drop</span><span><i className="leak-legend-ring" /> suspect junction</span></div>
+          </div>
+          <div className="leak-chart-wrap"><h3>Suspect junction pressure</h3><div className="leak-chart">{visual && <canvas ref={canvasRef} aria-label="Normal and leaking pressure by hour" />}</div>{visual && <small>Junction {visual.suspect.id} · pressure in metres of water column</small>}</div>
+        </div>
+        <div className="leak-alerts">
+          <div className="leak-alerts-heading"><h3>Recent leak alerts</h3><span>{alerts.length} records</span></div>
+          <div className="table-scroll small-table"><table><thead><tr><th>TIME</th><th>JUNCTION</th><th>WASTED ENERGY</th></tr></thead><tbody>
+            {alerts.map((alert) => <tr key={alert.id}><td>{alert.created_at ? new Date(alert.created_at).toLocaleString() : '—'}</td><td>{alert.leak_node} → {alert.suspect_node}</td><td>{number(alert.kwh_day, 2)} kWh/day</td></tr>)}
+            {!alerts.length && <tr><td colSpan={3}>No leak alerts recorded yet.</td></tr>}
+          </tbody></table></div>
+        </div>
+      </Card>
+    </div>
   )
 }
 
@@ -817,14 +1052,74 @@ function ForecastPage({ kind, setKind, days, setDays, zone, setZone, historical,
   )
 }
 
-function OptimizationPage({ input, setInput, result, error, onRun }: { input: OptimizationInput; setInput: (value: OptimizationInput) => void; result: OptimizationResult | null; error: string; onRun: () => void }) {
+function OptimizationPage({ input, setInput, result, error, onRun, windForecast, windSource, windLoading, windError, windRecommendations, onRefreshWind }: {
+  input: OptimizationInput
+  setInput: (value: OptimizationInput) => void
+  result: OptimizationResult | null
+  error: string
+  onRun: () => void
+  windForecast: WindForecastPoint[]
+  windSource: string
+  windLoading: boolean
+  windError: string
+  windRecommendations: WindRecommendationResponse | null
+  onRefreshWind: () => void
+}) {
   const { t } = useLocalization()
   const update = (key: keyof Omit<OptimizationInput, 'weights'>, value: number) => setInput({ ...input, [key]: value })
   const updateWeight = (key: keyof OptimizationInput['weights'], value: number) => setInput({ ...input, weights: { ...input.weights, [key]: value } })
   const weightsTotal = Object.values(input.weights).reduce((sum, weight) => sum + weight, 0)
+  const chartData = windForecast.map((point) => {
+    const time = new Date(point.ts)
+    return {
+      ...point,
+      label: `${time.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} ${time.toLocaleTimeString('en-US', { hour: 'numeric' })}`,
+    }
+  })
+  const runHours = windRecommendations
+    ? windRecommendations.schedule.filter((slot) => slot.pumps > 0).map((slot) => ({
+      timestamp: new Date(slot.ts).getTime(),
+      hour: new Date(slot.ts).getHours(),
+      volume: slot.volume_ml,
+      score: slot.clean_score,
+    }))
+    : result?.schedule.filter((slot) => slot.pumps > 0).map((slot) => ({
+      timestamp: Number(slot.hour.slice(0, 2)) * 60 * 60 * 1000,
+      hour: Number(slot.hour.slice(0, 2)),
+      volume: slot.volumeMl,
+      score: slot.cleanScore,
+    })) ?? []
+  const runWindows = runHours.reduce<{ key: number; start: number; end: number; volume: number; scoreTotal: number; hours: number }[]>((windows, run) => {
+    const last = windows.at(-1)
+    if (last && run.hour === (last.end + 1) % 24) {
+      last.end = run.hour
+      last.volume += run.volume
+      last.scoreTotal += run.score
+      last.hours += 1
+    } else {
+      windows.push({ key: run.timestamp, start: run.hour, end: run.hour, volume: run.volume, scoreTotal: run.score, hours: 1 })
+    }
+    return windows
+  }, [])
   return (
     <>
       <div className="optim-intro"><div className="optim-intro-icon"><SlidersHorizontal size={19} /></div><div><strong>{t('Energy-aware pump dispatch')}</strong><p>{t('Compare feasible schedules, avoid inefficient part-load operation, and prioritize energy savings while respecting demand, capacity and reservoir reserve.')}</p></div><Badge tone="blue">ENERGY-AWARE MODEL</Badge></div>
+      <div className="wind-forecast-layout">
+        <Card className="chart-card wind-forecast-card">
+          <SectionTitle title="48-hour wind forecast" action={<div className="wind-actions"><Badge tone={windSource === 'Demo forecast' ? 'amber' : 'green'}>{windSource}</Badge><button className="outline-btn" onClick={onRefreshWind} disabled={windLoading}><Wind size={13} />{windLoading ? 'Training forecast…' : 'Refresh Open-Meteo forecast'}</button></div>} />
+          <div className="chart-legend"><span><i className="legend-forecast" /> Wind speed (m/s)</span><span><i className="legend-water" /> Clean score</span><span><i className="wind-window-key" /> Clean-power window ≥60</span></div>
+          <div className="chart-medium wind-chart"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={chartData} margin={{ left: -18, right: 3, top: 8 }}><CartesianGrid stroke="#202d3f" vertical={false} /><XAxis dataKey="label" interval={5} tickLine={false} axisLine={false} tick={{ fill: '#71839a', fontSize: 8 }} /><YAxis yAxisId="speed" tickLine={false} axisLine={false} tick={{ fill: '#71839a', fontSize: 8 }} width={28} /><YAxis yAxisId="score" orientation="right" domain={[0, 100]} tickLine={false} axisLine={false} tick={{ fill: '#71839a', fontSize: 8 }} width={25} /><Tooltip {...chartTooltip} /><ReferenceLine yAxisId="score" y={60} stroke="#4bc895" strokeDasharray="4 4" /><Bar yAxisId="score" dataKey="clean_score" name="Clean score" radius={[2, 2, 0, 0]} barSize={6}>{chartData.map((point, index) => <Cell key={`${point.ts}-${index}`} fill={point.clean_score >= 60 ? '#43c58b' : '#2d6570'} fillOpacity={point.clean_score >= 60 ? 0.62 : 0.35} />)}</Bar><Line yAxisId="speed" type="monotone" dataKey="wind_speed" name="Wind speed (m/s)" stroke="#77a8ff" strokeWidth={2} dot={false} /></ComposedChart></ResponsiveContainer></div>
+          {windError && <p className="wind-error" role="alert">{windError}</p>}
+          <div className="wind-source-note">Forecast values are indicative. Open-Meteo/XGBoost needs the API and MySQL service; demo values are simulated.</div>
+        </Card>
+        <Card className="recommendation-card">
+          <SectionTitle title="Recommended run times" action={<Badge tone={windRecommendations ? 'green' : 'muted'}>{windRecommendations ? 'API PLAN' : result ? 'OPTIMISED' : 'READY'}</Badge>} />
+          <p className="recommendation-summary">{windRecommendations ? `High-wind pumping ${number(windRecommendations.high_wind_pumping_percent, 1)}% · ${number(windRecommendations.grid_energy_avoided_mwh, 1)} MWh grid energy avoided` : result ? 'Local schedule windows respect estimated pressure and tank constraints.' : 'Run the optimiser to see clean-power windows that fit tank and pressure limits.'}</p>
+          {!result && !windRecommendations && <button className="primary-btn recommendation-action" onClick={onRun}><Wind size={13} /> {t('Generate recommendations')}</button>}
+          {runWindows.length ? <div className="run-window-list">{runWindows.slice(0, 6).map((window) => <div className="run-window-row" key={window.key}><span className="run-window-icon"><Wind size={13} /></span><span><strong>{String(window.start).padStart(2, '0')}:00–{String((window.end + 1) % 24).padStart(2, '0')}:00</strong><small>{number(window.volume, 1)} ML · clean score {number(window.scoreTotal / window.hours, 0)}</small></span><i className={window.scoreTotal / window.hours >= 60 ? 'high-wind' : ''} /></div>)}</div> : <div className="recommendation-empty">No run-time recommendation yet.</div>}
+          {windRecommendations && <div className="recommendation-summary">Pressure and minimum tank reserve checked against the configured limits.</div>}
+        </Card>
+      </div>
       <div className="optimization-layout">
         <Card className="optim-input-card">
           <div className="form-header"><div><span className="eyebrow">{t('SYSTEM PARAMETERS')}</span><h2>{t('Operating constraints')}</h2></div><button className="icon-btn mini-btn" title={t('Reset inputs')} onClick={() => setInput(baseOptimisation)}><RefreshCw size={14} /></button></div>
@@ -839,6 +1134,8 @@ function OptimizationPage({ input, setInput, result, error, onRun }: { input: Op
             <NumberInput label="Current reservoir level" unit="ML" value={input.reservoirLevelMl} onChange={(value) => update('reservoirLevelMl', value)} min={0} />
             <NumberInput label="Minimum reserve" unit="%" value={input.reservePercent} onChange={(value) => update('reservePercent', value)} min={0} max={100} />
             <NumberInput label="Current water loss" unit="%" value={input.waterLossPercent} onChange={(value) => update('waterLossPercent', value)} min={0} max={60} step={0.1} />
+            <NumberInput label="Minimum pressure" unit="bar" value={input.pressureMinBar ?? 1} onChange={(value) => update('pressureMinBar', value)} min={0} step={0.1} />
+            <NumberInput label="Maximum pressure" unit="bar" value={input.pressureMaxBar ?? 4.5} onChange={(value) => update('pressureMaxBar', value)} min={0} step={0.1} />
           </div>
           <div className="weight-head"><div><span className="eyebrow">{t('OBJECTIVE PRIORITIES')}</span><strong>{t('Weighted optimisation')}</strong></div><button className="outline-btn energy-preset" onClick={() => setInput({ ...input, weights: { cost: 15, energy: 60, water: 15, carbon: 10 } })}>{t('Prioritise energy')}</button><span className={weightsTotal !== 100 ? 'weight-warning' : ''}>{weightsTotal}% {t('total')}</span></div>
           <div className="weight-sliders">{[
@@ -857,13 +1154,16 @@ function OptimizationPage({ input, setInput, result, error, onRun }: { input: Op
               <ResultStat label={result.costSaved >= 0 ? 'Cost savings' : 'Cost increase'} value={usd(Math.abs(result.costSaved))} detail={result.costSaved >= 0 ? `${number(result.costSavedPercent, 1)}% daily estimate` : `${number(Math.abs(result.costSavedPercent), 1)}% above baseline`} positive={result.costSaved >= 0} />
               <ResultStat label="CO₂ reduction" value={`${number(result.carbonSavedTonnes, 1)} t`} detail="estimated per day" positive />
               <ResultStat label="Loss reduction potential" value={`${number(result.waterLossPotentialMl, 1)} ML`} detail="pressure-management estimate" positive />
+              <ResultStat label="Pumping in high-wind hours" value={`${number(result.highWindPumpingPercent, 1)}%`} detail="clean score ≥60" positive />
+              <ResultStat label="Grid energy avoided" value={`${number(result.gridEnergyAvoidedMwh, 1)} MWh`} detail="wind power used" positive />
             </div>
             <Card className="chart-card comparison-card"><SectionTitle title="Energy use: baseline vs optimised" action={<Badge tone="muted">MWH / DAY</Badge>} /><div className="chart-medium"><ResponsiveContainer width="100%" height="100%"><BarChart data={result.comparison.slice(0, 1)} margin={{ left: -10, right: 15, top: 8 }}><CartesianGrid stroke="#202d3f" vertical={false} /><XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: '#71839a', fontSize: 11 }} /><YAxis tickLine={false} axisLine={false} tick={{ fill: '#71839a', fontSize: 10 }} /><Tooltip {...chartTooltip} /><Bar dataKey="baseline" name="Baseline" fill="#42546a" radius={[4, 4, 0, 0]} /><Bar dataKey="optimised" name="Optimised" fill="#21c3d1" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div><div className="comparison-table"><div className="comparison-table-head"><span>DAILY METRIC</span><span>BASELINE</span><span>OPTIMISED</span><span>CHANGE</span></div><div className="comparison-table-row"><span>Energy</span><strong>{number(result.baselineEnergyMwh, 1)} MWh</strong><strong>{number(result.optimizedEnergyMwh, 1)} MWh</strong><em>{number(result.energySavedMwh, 1)} MWh saved</em></div><div className="comparison-table-row"><span>Operating cost</span><strong>{usd(result.baselineCost)}</strong><strong>{usd(result.optimizedCost)}</strong><em>{usd(result.costSaved)} saved</em></div><div className="comparison-table-row"><span>Carbon emissions</span><strong>{number(result.baselineCarbonTonnes, 1)} tCO₂</strong><strong>{number(result.optimizedCarbonTonnes, 1)} tCO₂</strong><em>{number(result.carbonSavedTonnes, 1)} t saved</em></div><div className="comparison-table-row"><span>Water loss</span><strong>{number(result.grossDemandMl - input.demandMl, 1)} ML</strong><strong>{number(Math.max(0, result.grossDemandMl - input.demandMl - result.waterLossPotentialMl), 1)} ML*</strong><em>{number(result.waterLossPotentialMl, 1)} ML potential</em></div></div></Card>
-            <Card className="schedule-card"><SectionTitle title="Recommended pump schedule" action={<Badge tone="blue">24-HOUR DISPATCH</Badge>} /><div className="schedule-timeline">{result.schedule.map((slot) => <div key={slot.hour} className={`schedule-slot ${slot.pumps ? 'running' : ''}`} title={`${slot.label}: ${slot.pumps} pumps, ${number(slot.volumeMl, 1)} ML`}><i style={{ height: `${Math.max(4, slot.pumps / input.pumpCount * 100)}%` }} /><span>{slot.hour}</span></div>)}</div><div className="schedule-legend"><span><i className="schedule-dot active" /> Pumps active</span><span><i className="schedule-dot idle" /> Standby</span><span className="schedule-volume">{number(result.grossDemandMl, 1)} ML gross supply required</span></div></Card>
+            <Card className="schedule-card"><SectionTitle title="Recommended pump schedule" action={<Badge tone="blue">24-HOUR DISPATCH</Badge>} /><div className="schedule-timeline">{result.schedule.map((slot) => <div key={slot.hour} className={`schedule-slot ${slot.pumps ? 'running' : ''} ${slot.cleanScore >= 60 ? 'high-wind' : ''}`} title={`${slot.label}: ${slot.pumps} pumps, ${number(slot.volumeMl, 1)} ML; clean score ${number(slot.cleanScore, 0)}; pressure ${number(slot.estimatedPressureBar, 1)} bar`}><i style={{ height: `${Math.max(4, slot.pumps / input.pumpCount * 100)}%` }} /><span>{slot.hour}</span></div>)}</div><div className="schedule-legend"><span><i className="schedule-dot active" /> Pumps active</span><span><i className="schedule-dot idle" /> Standby</span><span><i className="wind-window-key" /> High clean score</span><span className="schedule-volume">{number(result.grossDemandMl, 1)} ML gross supply required</span></div></Card>
             <Card className="calculation-card"><SectionTitle title="Calculation & constraint checks" action={<Badge tone="green">VALIDATED</Badge>} /><div className="calculation-grid">{result.checks.map((check) => <div className="check-row" key={check.label}><span className="check-icon"><Check size={12} /></span><span>{check.label}</span><strong>{check.value}</strong></div>)}</div><div className="model-disclosure"><CircleHelp size={14} /><span>Energy efficiency and loss-reduction figures are modelled estimates based on a flatter pressure profile; validate against utility telemetry before operational use.</span></div></Card>
           </>}
         </div>
       </div>
+      <SimulatorFrameCard title="Wind turbine simulator" src="./wind_turbine_simulator.html" height={900} />
     </>
   )
 }
@@ -881,8 +1181,8 @@ function MapPage({ onSelect }: { onSelect: (asset: Infrastructure) => void }) {
   const { t } = useLocalization()
   const [filter, setFilter] = useState('All assets')
   const list = infrastructure.filter((asset) => filter === 'All assets' || asset.type === filter)
-  const types = ['Treatment plant', 'Reservoir', 'Pumping station', 'Solar installation', 'Distribution zone']
-  return <div className="map-page-layout"><Card className="map-card"><div className="map-toolbar"><div><strong>{t('Metrovale network')}</strong><span>{t('12 infrastructure assets · telemetry simulated')}</span></div><label><SlidersHorizontal size={13} /><select value={filter} onChange={(event) => setFilter(event.target.value)}><option value="All assets">{t('All assets')}</option>{types.map((type) => <option key={type} value={type}>{t(type)}</option>)}</select></label></div><Suspense fallback={<div className="map-loading">{t('Loading interactive map…')}</div>}><SmartMap assets={list} onSelect={onSelect} /></Suspense></Card><Card className="asset-list-card"><SectionTitle title="Infrastructure assets" action={<Badge tone="muted">{list.length} ITEMS</Badge>} /><div className="asset-list">{list.map((asset) => <button className="asset-list-row" key={asset.id} onClick={() => onSelect(asset)}><span className={`asset-dot ${asset.type.toLowerCase().replaceAll(' ', '-')}`}><MapPin size={14} /></span><span className="asset-list-main"><strong>{asset.name}</strong><span>{t(asset.type)} · {t(asset.zone)}</span></span><span className="asset-list-status"><i className={asset.status === 'Online' ? 'online' : 'offline'} />{t(asset.status)}</span><ChevronRight size={14} /></button>)}</div><div className="asset-list-note"><CloudSun size={15} /> {t('Weather and telemetry readings are simulated for demonstration.')}</div></Card></div>
+  const types = [...new Set(infrastructure.map((asset) => asset.type))]
+  return <div className="map-page-layout"><Card className="map-card"><div className="map-toolbar"><div><strong>{t('Karnataka water infrastructure')}</strong><span>{t('Mapped dam locations · operating metrics are simulated')}</span></div><label><SlidersHorizontal size={13} /><select value={filter} onChange={(event) => setFilter(event.target.value)}><option value="All assets">{t('All assets')}</option>{types.map((type) => <option key={type} value={type}>{t(type)}</option>)}</select></label></div><Suspense fallback={<div className="map-loading">{t('Loading interactive map…')}</div>}><SmartMap assets={list} onSelect={onSelect} /></Suspense></Card><Card className="asset-list-card"><SectionTitle title="Infrastructure assets" action={<Badge tone="muted">{list.length} ITEMS</Badge>} /><div className="asset-list">{list.map((asset) => <button className="asset-list-row" key={asset.id} onClick={() => onSelect(asset)}><span className={`asset-dot ${asset.type.toLowerCase().replaceAll(' ', '-')}`}><MapPin size={14} /></span><span className="asset-list-main"><strong>{asset.name}</strong><span className="asset-list-tags"><span className="asset-list-tag asset-list-tag-type">{t(asset.type)}</span><span className="asset-list-tag">{t(asset.zone)}</span></span></span><span className={`asset-list-status ${asset.status === 'Online' ? 'online' : 'maintenance'}`}><i />{t(asset.status)}</span><ChevronRight size={14} /></button>)}</div><div className="asset-list-note"><CloudSun size={15} /> {t('Dam locations sourced from OpenStreetMap; telemetry, status and metrics are simulated.')}</div></Card></div>
 }
 
 function SustainabilityPage() {

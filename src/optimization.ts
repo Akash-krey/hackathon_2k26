@@ -9,10 +9,13 @@ export type OptimizationInput = {
   reservoirLevelMl: number
   reservePercent: number
   waterLossPercent: number
+  pressureMinBar?: number
+  pressureMaxBar?: number
+  windForecast?: { hour: number; cleanScore: number; availableMwh: number }[]
   weights: { cost: number; energy: number; water: number; carbon: number }
 }
 
-export type ScheduleSlot = { hour: string; label: string; pumps: number; volumeMl: number }
+export type ScheduleSlot = { hour: string; label: string; pumps: number; volumeMl: number; treatmentMwh: number; cleanScore: number; estimatedPressureBar: number }
 export type OptimizationResult = {
   score: number
   grossDemandMl: number
@@ -28,6 +31,8 @@ export type OptimizationResult = {
   optimizedCarbonTonnes: number
   carbonSavedTonnes: number
   waterLossPotentialMl: number
+  highWindPumpingPercent: number
+  gridEnergyAvoidedMwh: number
   schedule: ScheduleSlot[]
   comparison: { label: string; baseline: number; optimised: number }[]
   checks: { label: string; value: string }[]
@@ -39,6 +44,8 @@ type Candidate = {
   cost: number
   carbon: number
   waterPotential: number
+  cleanEnergyMwh: number
+  highWindVolumeMl: number
   slots: ScheduleSlot[]
 }
 
@@ -62,16 +69,25 @@ function solarAt(hour: number, dailySolarMwh: number): number {
   return total ? dailySolarMwh * profile[hour] / total : 0
 }
 
+function windAt(input: OptimizationInput, hour: number) {
+  return input.windForecast?.find((item) => item.hour === hour)
+}
+
 function buildCandidate(input: OptimizationInput, grossDemandMl: number, concurrency: number): Candidate {
   const perPumpHourlyMl = input.pumpCapacityMlDay / 24
+  const pressureMinBar = input.pressureMinBar ?? 1
+  const minPressurePumps = Math.max(1, Math.ceil(Math.max(0, pressureMinBar - 1) / 3.5 * input.pumpCount))
   const pool = Array.from({ length: 24 }, (_, hour) => ({
     hour,
     price: tariffAt(hour, input.tariff),
     solar: solarAt(hour, input.solarMwh),
+    wind: windAt(input, hour),
   }))
   pool.sort((a, b) => {
     const priceA = a.price - Math.min(a.solar / Math.max(1, concurrency * perPumpHourlyMl * energyPerMl), a.price * 0.75)
+      - Math.min((a.wind?.availableMwh ?? 0) / Math.max(1, concurrency * perPumpHourlyMl * energyPerMl), 1) * a.price * 0.7
     const priceB = b.price - Math.min(b.solar / Math.max(1, concurrency * perPumpHourlyMl * energyPerMl), b.price * 0.75)
+      - Math.min((b.wind?.availableMwh ?? 0) / Math.max(1, concurrency * perPumpHourlyMl * energyPerMl), 1) * b.price * 0.7
     return priceA - priceB || a.hour - b.hour
   })
 
@@ -83,17 +99,24 @@ function buildCandidate(input: OptimizationInput, grossDemandMl: number, concurr
 
   const slots = Array.from({ length: 24 }, (_, hour) => {
     const volumeMl = allocated.get(hour) ?? 0
+    const requiredPumps = volumeMl > 0 ? Math.ceil(volumeMl / perPumpHourlyMl - 1e-8) : 0
+    const pumps = volumeMl > 0 ? Math.max(requiredPumps, minPressurePumps) : 0
     return {
       hour: `${String(hour).padStart(2, '0')}:00`,
       label: `${String(hour).padStart(2, '0')}:00–${String((hour + 1) % 24).padStart(2, '0')}:00`,
-      pumps: volumeMl > 0 ? Math.min(concurrency, Math.ceil(volumeMl / perPumpHourlyMl - 1e-8)) : 0,
+      pumps,
       volumeMl,
+      treatmentMwh: 0,
+      cleanScore: windAt(input, hour)?.cleanScore ?? 0,
+      estimatedPressureBar: pumps > 0 ? 1 + 3.5 * pumps / input.pumpCount : 0,
     }
   })
 
   let energy = 0
   let cost = 0
   let carbon = 0
+  let cleanEnergyMwh = 0
+  let highWindVolumeMl = 0
   let renewableRemaining = input.solarMwh
   for (const slot of slots) {
     if (!slot.volumeMl) continue
@@ -106,14 +129,18 @@ function buildCandidate(input: OptimizationInput, grossDemandMl: number, concurr
     energy += energyForHour
     const renewable = Math.min(renewableRemaining, solarAt(hour, input.solarMwh), energyForHour)
     renewableRemaining -= renewable
-    const gridEnergy = energyForHour - renewable
+    const wind = Math.min(windAt(input, hour)?.availableMwh ?? 0, energyForHour - renewable)
+    cleanEnergyMwh += wind
+    if (slot.cleanScore >= 60) highWindVolumeMl += slot.volumeMl
+    slot.treatmentMwh = energyForHour * 0.28
+    const gridEnergy = energyForHour - renewable - wind
     cost += gridEnergy * 1000 * tariffAt(hour, input.tariff)
     carbon += gridEnergy * carbonFactor
   }
 
   const pressureSmoothing = 1 - concurrency / input.pumpCount
   const waterPotential = grossDemandMl * input.waterLossPercent / 100 * (0.03 + 0.07 * pressureSmoothing)
-  return { concurrency, energy, cost, carbon, waterPotential, slots }
+  return { concurrency, energy, cost, carbon, waterPotential, cleanEnergyMwh, highWindVolumeMl, slots }
 }
 
 function normalized(value: number, low: number, high: number): number {
@@ -150,6 +177,16 @@ export function optimize(input: OptimizationInput): OptimizationResult {
   if (input.reservePercent < 0 || input.reservePercent >= 100 || input.waterLossPercent < 0 || input.waterLossPercent >= 60) {
     throw new Error('Minimum reserve must be from 0% to less than 100%; water loss must be from 0% to less than 60%.')
   }
+  const pressureMinBar = input.pressureMinBar ?? 1
+  const pressureMaxBar = input.pressureMaxBar ?? 4.5
+  if (!Number.isFinite(pressureMinBar) || !Number.isFinite(pressureMaxBar) || pressureMinBar < 0 || pressureMaxBar <= pressureMinBar) {
+    throw new Error('Pressure limits must be finite, non-negative, and the maximum must exceed the minimum.')
+  }
+  if (input.windForecast?.some((item) =>
+    !Number.isInteger(item.hour) || item.hour < 0 || item.hour > 23
+    || !Number.isFinite(item.cleanScore) || item.cleanScore < 0 || item.cleanScore > 100
+    || !Number.isFinite(item.availableMwh) || item.availableMwh < 0
+  )) throw new Error('Wind forecast hours, clean scores, and available energy must be valid non-negative values.')
   if (Object.values(input.weights).some((weight) => weight < 0) || Object.values(input.weights).every((weight) => weight === 0)) {
     throw new Error('Objective weights must be non-negative and at least one must be greater than zero.')
   }
@@ -177,6 +214,7 @@ export function optimize(input: OptimizationInput): OptimizationResult {
   const minimumConcurrency = Math.ceil(grossDemandMl / input.pumpCapacityMlDay)
   const candidates = Array.from({ length: input.pumpCount - minimumConcurrency + 1 }, (_, index) => buildCandidate(input, grossDemandMl, minimumConcurrency + index))
     .filter((candidate) => candidate.slots.reduce((sum, slot) => sum + slot.volumeMl, 0) >= grossDemandMl - 1e-7)
+    .filter((candidate) => candidate.slots.every((slot) => !slot.pumps || (slot.pumps <= candidate.concurrency && slot.estimatedPressureBar >= pressureMinBar - 1e-7 && slot.estimatedPressureBar <= pressureMaxBar + 1e-7)))
     .filter((candidate) => reservoirScheduleIsFeasible(input, candidate, grossDemandMl))
   if (!candidates.length) throw new Error('No pump schedule satisfies reservoir capacity and minimum-reserve limits across the full day. Adjust demand, pump count, starting storage, or reserve.')
 
@@ -184,10 +222,12 @@ export function optimize(input: OptimizationInput): OptimizationResult {
   const energies = candidates.map((candidate) => candidate.energy)
   const water = candidates.map((candidate) => -candidate.waterPotential)
   const carbon = candidates.map((candidate) => candidate.carbon)
+  const cleanEnergy = candidates.map((candidate) => -candidate.cleanEnergyMwh)
   const weightTotal = Object.values(input.weights).reduce((sum, weight) => sum + weight, 0)
   const score = (candidate: Candidate) => {
     const value = input.weights.cost * normalized(candidate.cost, Math.min(...costs), Math.max(...costs))
       + input.weights.energy * normalized(candidate.energy, Math.min(...energies), Math.max(...energies))
+      + input.weights.energy * normalized(-candidate.cleanEnergyMwh, Math.min(...cleanEnergy), Math.max(...cleanEnergy)) * 0.5
       + input.weights.water * normalized(-candidate.waterPotential, Math.min(...water), Math.max(...water))
       + input.weights.carbon * normalized(candidate.carbon, Math.min(...carbon), Math.max(...carbon))
     return value / weightTotal
@@ -217,6 +257,8 @@ export function optimize(input: OptimizationInput): OptimizationResult {
     optimizedCarbonTonnes: selected.carbon,
     carbonSavedTonnes,
     waterLossPotentialMl,
+    highWindPumpingPercent: selected.highWindVolumeMl / grossDemandMl * 100,
+    gridEnergyAvoidedMwh: selected.cleanEnergyMwh,
     schedule: selected.slots,
     comparison: [
       { label: 'Energy (MWh)', baseline: baselineEnergyMwh, optimised: selected.energy },
@@ -230,6 +272,8 @@ export function optimize(input: OptimizationInput): OptimizationResult {
       { label: 'Combined pump capacity', value: `${(input.pumpCount * input.pumpCapacityMlDay).toFixed(0)} ML/day` },
       { label: 'Reservoir reserve', value: `${reserveMl.toFixed(1)} ML minimum` },
       { label: 'Available solar energy', value: `${input.solarMwh.toFixed(1)} MWh/day` },
+      { label: 'Pressure limits', value: `${pressureMinBar.toFixed(1)}–${pressureMaxBar.toFixed(1)} bar estimated` },
+      { label: 'Wind energy used', value: `${selected.cleanEnergyMwh.toFixed(1)} MWh estimated` },
       { label: 'Energy model', value: 'Per-pump load and concurrency penalties' },
       { label: 'Weights (cost / energy / water / carbon)', value: `${formatWeight(input.weights.cost)} / ${formatWeight(input.weights.energy)} / ${formatWeight(input.weights.water)} / ${formatWeight(input.weights.carbon)}` },
       { label: 'Recommended pump concurrency', value: `${selected.concurrency} of ${input.pumpCount} units` },

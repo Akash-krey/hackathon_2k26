@@ -32,10 +32,12 @@ export type AlertItem = {
 
 export const zones: Zone[] = [
   { name: 'All zones', demand: 228, supply: 250, loss: 8.6, intensity: 411 },
-  { name: 'Northbank', demand: 68, supply: 73, loss: 6.8, intensity: 398 },
-  { name: 'Riverside', demand: 54, supply: 60, loss: 10.1, intensity: 426 },
-  { name: 'Midtown', demand: 62, supply: 67, loss: 7.5, intensity: 405 },
-  { name: 'Southpoint', demand: 44, supply: 50, loss: 12.0, intensity: 423 },
+  { name: 'Mysuru', demand: 50, supply: 55, loss: 9.1, intensity: 411 },
+  { name: 'Kodagu', demand: 24, supply: 27, loss: 11.1, intensity: 426 },
+  { name: 'Hassan', demand: 34, supply: 37, loss: 8.1, intensity: 405 },
+  { name: 'Shivamogga', demand: 48, supply: 52, loss: 7.7, intensity: 398 },
+  { name: 'Uttara Kannada', demand: 35, supply: 38, loss: 7.9, intensity: 423 },
+  { name: 'Vijayanagara', demand: 37, supply: 41, loss: 9.8, intensity: 415 },
 ]
 
 export const dailySeries = Array.from({ length: 30 }, (_, index) => {
@@ -71,27 +73,27 @@ export const monthlySeries = Array.from({ length: 12 }, (_, index) => ({
 }))
 
 export const infrastructure: Infrastructure[] = [
-  { id: 'WTP-001', name: 'East River Treatment Works', type: 'Treatment plant', zone: 'Northbank', status: 'Online', throughput: 82, energy: 31.6, efficiency: 91, alerts: 0, lat: 40.748, lng: -73.965 },
-  { id: 'RES-014', name: 'Northbank Reservoir', type: 'Reservoir', zone: 'Northbank', status: 'Online', throughput: 46, energy: 3.2, efficiency: 88, alerts: 0, lat: 40.768, lng: -73.974 },
-  { id: 'PMP-104', name: 'Riverside Lift Station', type: 'Pumping station', zone: 'Riverside', status: 'Online', throughput: 38, energy: 12.4, efficiency: 84, alerts: 1, lat: 40.735, lng: -73.999 },
-  { id: 'SOL-003', name: 'Harbor Solar Array', type: 'Solar installation', zone: 'Riverside', status: 'Online', throughput: 0, energy: 24.6, efficiency: 96, alerts: 0, lat: 40.712, lng: -74.008 },
-  { id: 'DST-022', name: 'Midtown Distribution Hub', type: 'Distribution zone', zone: 'Midtown', status: 'Online', throughput: 61, energy: 9.5, efficiency: 89, alerts: 0, lat: 40.754, lng: -73.985 },
-  { id: 'PMP-217', name: 'Canal Street Booster', type: 'Pumping station', zone: 'Midtown', status: 'Maintenance', throughput: 29, energy: 10.8, efficiency: 72, alerts: 1, lat: 40.721, lng: -73.991 },
-  { id: 'RES-009', name: 'Southpoint Storage', type: 'Reservoir', zone: 'Southpoint', status: 'Online', throughput: 35, energy: 2.6, efficiency: 86, alerts: 1, lat: 40.704, lng: -73.988 },
-  { id: 'WTP-002', name: 'West Canal Purification Plant', type: 'Treatment plant', zone: 'Midtown', status: 'Online', throughput: 71, energy: 27.1, efficiency: 89, alerts: 0, lat: 40.741, lng: -74.016 },
+  { id: 'DAM-001', name: 'Kabini Dam', type: 'Reservoir', zone: 'Mysuru', status: 'Online', throughput: 82, energy: 31.6, efficiency: 91, alerts: 0, lat: 11.9780265, lng: 76.3526024 },
+  { id: 'DAM-002', name: 'Harangi Dam', type: 'Reservoir', zone: 'Kodagu', status: 'Online', throughput: 46, energy: 3.2, efficiency: 88, alerts: 0, lat: 12.4928663, lng: 75.9056999 },
+  { id: 'DAM-003', name: 'Yagachi Dam', type: 'Reservoir', zone: 'Hassan', status: 'Online', throughput: 38, energy: 12.4, efficiency: 84, alerts: 1, lat: 13.1800852, lng: 75.8640326 },
+  { id: 'DAM-004', name: 'Bhadra Dam', type: 'Reservoir', zone: 'Shivamogga', status: 'Online', throughput: 0, energy: 24.6, efficiency: 96, alerts: 0, lat: 13.7017834, lng: 75.6361301 },
+  { id: 'DAM-005', name: 'Linganamakki Dam', type: 'Reservoir', zone: 'Shivamogga', status: 'Online', throughput: 61, energy: 9.5, efficiency: 89, alerts: 0, lat: 14.1758978, lng: 74.8464624 },
+  { id: 'DAM-006', name: 'Kadra Dam', type: 'Reservoir', zone: 'Uttara Kannada', status: 'Online', throughput: 29, energy: 10.8, efficiency: 72, alerts: 1, lat: 14.9023924, lng: 74.3559965 },
+  { id: 'DAM-007', name: 'Tungabhadra Dam', type: 'Reservoir', zone: 'Vijayanagara', status: 'Online', throughput: 35, energy: 2.6, efficiency: 86, alerts: 1, lat: 15.2635924, lng: 76.3336696 },
+  { id: 'DAM-008', name: 'Supa Dam', type: 'Reservoir', zone: 'Uttara Kannada', status: 'Online', throughput: 71, energy: 27.1, efficiency: 89, alerts: 0, lat: 15.2761952, lng: 74.5269216 },
 ]
 
 export const pumpRows = [
-  { id: 'PMP-104', zone: 'Riverside', hours: 18.4, energy: 12.4, efficiency: 84, status: 'Online' },
-  { id: 'PMP-110', zone: 'Northbank', hours: 17.2, energy: 11.8, efficiency: 91, status: 'Online' },
-  { id: 'PMP-217', zone: 'Midtown', hours: 20.1, energy: 10.8, efficiency: 72, status: 'Maintenance' },
-  { id: 'PMP-223', zone: 'Southpoint', hours: 15.8, energy: 9.6, efficiency: 87, status: 'Online' },
-  { id: 'PMP-231', zone: 'Northbank', hours: 16.9, energy: 9.4, efficiency: 89, status: 'Online' },
+  { id: 'PMP-104', zone: 'Mysuru', hours: 18.4, energy: 12.4, efficiency: 84, status: 'Online' },
+  { id: 'PMP-110', zone: 'Kodagu', hours: 17.2, energy: 11.8, efficiency: 91, status: 'Online' },
+  { id: 'PMP-217', zone: 'Hassan', hours: 20.1, energy: 10.8, efficiency: 72, status: 'Maintenance' },
+  { id: 'PMP-223', zone: 'Shivamogga', hours: 15.8, energy: 9.6, efficiency: 87, status: 'Online' },
+  { id: 'PMP-231', zone: 'Uttara Kannada', hours: 16.9, energy: 9.4, efficiency: 89, status: 'Online' },
 ]
 
 export const alerts: AlertItem[] = [
-  { id: 'AL-2401', title: 'Potential leakage detected', description: 'Unaccounted flow above the 12% threshold.', zone: 'Southpoint', time: '12 min ago', severity: 'critical', read: false },
-  { id: 'AL-2398', title: 'Abnormal pumping energy', description: 'PMP-217 running 18% above expected load.', zone: 'Midtown', time: '48 min ago', severity: 'warning', read: false },
-  { id: 'AL-2394', title: 'Reservoir approaching low level', description: 'Southpoint storage at 38% capacity.', zone: 'Southpoint', time: '1 hr ago', severity: 'warning', read: false },
-  { id: 'AL-2389', title: 'High-demand window forecast', description: 'Demand may exceed baseline by 6% tomorrow.', zone: 'Northbank', time: '3 hrs ago', severity: 'info', read: false },
+  { id: 'AL-2401', title: 'Potential leakage detected', description: 'Unaccounted flow above the 12% threshold.', zone: 'Mysuru', time: '12 min ago', severity: 'critical', read: false },
+  { id: 'AL-2398', title: 'Abnormal pumping energy', description: 'PMP-217 running 18% above expected load.', zone: 'Hassan', time: '48 min ago', severity: 'warning', read: false },
+  { id: 'AL-2394', title: 'Reservoir approaching low level', description: 'Reservoir storage at 38% capacity.', zone: 'Uttara Kannada', time: '1 hr ago', severity: 'warning', read: false },
+  { id: 'AL-2389', title: 'High-demand window forecast', description: 'Demand may exceed baseline by 6% tomorrow.', zone: 'Kodagu', time: '3 hrs ago', severity: 'info', read: false },
 ]

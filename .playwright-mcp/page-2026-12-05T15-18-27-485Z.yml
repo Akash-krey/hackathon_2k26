@@ -1,0 +1,271 @@
+- generic [active] [ref=f11e1]:
+  - generic [ref=f11e733]:
+    - complementary [ref=f11e734]:
+      - generic [ref=f11e735]:
+        - generic [ref=f11e742]:
+          - text: nexus
+          - generic [ref=f11e743]: URBAN SYSTEMS
+        - button "Collapse sidebar" [ref=f11e744] [cursor=pointer]
+      - generic [ref=f11e748]:
+        - generic [ref=f11e749]: M
+        - generic [ref=f11e750]:
+          - text: Metrovale City
+          - generic [ref=f11e751]: City operations
+      - navigation [ref=f11e754]:
+        - generic [ref=f11e755]:
+          - generic [ref=f11e756]: WORKSPACE
+          - button "Overview" [ref=f11e757] [cursor=pointer]
+        - button "Water management" [ref=f11e762] [cursor=pointer]
+        - button "Energy management" [ref=f11e768] [cursor=pointer]
+        - button "Demand forecasting" [ref=f11e773] [cursor=pointer]
+        - generic [ref=f11e777]:
+          - generic [ref=f11e778]: INTELLIGENCE
+          - button "Wind energy optimizer" [ref=f11e779] [cursor=pointer]
+        - button "Infrastructure map" [ref=f11e786] [cursor=pointer]
+        - button "Sustainability" [ref=f11e792] [cursor=pointer]
+        - generic [ref=f11e797]:
+          - generic [ref=f11e798]: MANAGE
+          - button "Reports" [ref=f11e799] [cursor=pointer]
+        - button "Settings" [ref=f11e805] [cursor=pointer]
+      - generic [ref=f11e811]:
+        - generic [ref=f11e812]:
+          - generic [ref=f11e813]:
+            - text: SYSTEM STATUS
+            - generic [ref=f11e815]: LIVE
+          - generic [ref=f11e818]:
+            - generic [ref=f11e819]: Network health
+            - strong [ref=f11e820]: 98.4%
+        - generic [ref=f11e821]:
+          - generic [ref=f11e822]: JD
+          - generic [ref=f11e823]:
+            - text: Jordan Davis
+            - generic [ref=f11e824]: Operations lead
+    - main [ref=f11e829]:
+      - generic [ref=f11e830]:
+        - generic [ref=f11e831]:
+          - text: NEXUS
+          - generic [ref=f11e834]: Overview dashboard
+        - generic [ref=f11e835]:
+          - combobox "Language" [ref=f11e837]:
+            - option "English" [selected]
+            - option "தமிழ்"
+            - option "ಕನ್ನಡ"
+            - option "हिन्दी"
+          - generic [ref=f11e838]:
+            - textbox "Search assets or zones..." [ref=f11e842]
+            - generic [ref=f11e843]: ↵
+          - generic [ref=f11e844]:
+            - button "Simulation" [ref=f11e845] [cursor=pointer]
+            - button "Connected" [ref=f11e847] [cursor=pointer]
+          - button "4 unread alerts" [ref=f11e849] [cursor=pointer]:
+            - generic [ref=f11e853]: "4"
+          - button "Refresh data" [ref=f11e854] [cursor=pointer]
+      - generic [ref=f11e860]:
+        - generic [ref=f11e861]:
+          - generic [ref=f11e862]:
+            - generic [ref=f11e863]: CITY OPERATIONS / METROVALE
+            - heading "Overview dashboard" [level=1] [ref=f11e865]
+            - paragraph [ref=f11e866]: A real-time view of your urban water–energy network.
+          - generic [ref=f11e867]:
+            - generic [ref=f11e868]:
+              - text: Sat, Dec 5
+              - generic [ref=f11e870]: /
+              - text: DEMO ENVIRONMENT
+            - button "Open wind optimizer" [ref=f11e871] [cursor=pointer]
+        - generic [ref=f11e876]:
+          - generic [ref=f11e877]:
+            - generic [ref=f11e878]: Water consumption
+            - generic [ref=f11e884]: 228.4ML / day
+            - generic [ref=f11e885]:
+              - generic [ref=f11e886]: 2.4%
+              - generic [ref=f11e890]: vs last month
+          - generic [ref=f11e893]:
+            - generic [ref=f11e894]: Energy consumption
+            - generic [ref=f11e899]: 93.8MWh / day
+            - generic [ref=f11e900]:
+              - generic [ref=f11e901]: 4.1%
+              - generic [ref=f11e905]: vs last month
+          - generic [ref=f11e908]:
+            - generic [ref=f11e909]: Energy intensity
+            - generic [ref=f11e915]: 411kWh / ML
+            - generic [ref=f11e916]:
+              - generic [ref=f11e917]: 3.2%
+              - generic [ref=f11e921]: vs last month
+          - generic [ref=f11e924]:
+            - generic [ref=f11e925]: Water loss
+            - generic [ref=f11e932]: 8.6%
+            - generic [ref=f11e933]:
+              - generic [ref=f11e934]: 0.8%
+              - generic [ref=f11e938]: vs last month
+          - generic [ref=f11e941]:
+            - generic [ref=f11e942]: Renewable share
+            - generic [ref=f11e951]: 26.2%
+            - generic [ref=f11e952]:
+              - generic [ref=f11e953]: 5.6%
+              - generic [ref=f11e957]: vs last month
+          - generic [ref=f11e960]:
+            - generic [ref=f11e961]: CO₂ emissions
+            - generic [ref=f11e967]: 23.4t / day
+            - generic [ref=f11e968]:
+              - generic [ref=f11e969]: 6.8%
+              - generic [ref=f11e973]: vs last month
+        - generic [ref=f11e976]:
+          - generic [ref=f11e977]:
+            - generic [ref=f11e978]:
+              - heading "Resource consumption" [level=2] [ref=f11e979]
+              - generic [ref=f11e980]:
+                - button "Water" [ref=f11e981] [cursor=pointer]
+                - button "Energy" [ref=f11e982] [cursor=pointer]
+                - button "Combined" [ref=f11e983] [cursor=pointer]
+            - generic [ref=f11e984]:
+              - generic [ref=f11e985]:
+                - text: Water demand
+                - generic [ref=f11e987]: 228.4 ML
+              - generic [ref=f11e988]:
+                - text: 7-day average
+                - generic [ref=f11e990]: 224 ML
+              - generic [ref=f11e991]: LAST 14 DAYS
+            - application [ref=f11e995]:
+              - generic [ref=f11e1011]:
+                - generic [ref=f11e1012]:
+                  - generic [ref=f11e1013]: Nov 23
+                  - generic [ref=f11e1015]: Nov 25
+                  - generic [ref=f11e1017]: Nov 27
+                  - generic [ref=f11e1019]: Nov 29
+                  - generic [ref=f11e1021]: Dec 1
+                  - generic [ref=f11e1023]: Dec 3
+                  - generic [ref=f11e1025]: Dec 5
+                - generic [ref=f11e1027]:
+                  - generic [ref=f11e1028]: "0"
+                  - generic [ref=f11e1030]: "60"
+                  - generic [ref=f11e1032]: "120"
+                  - generic [ref=f11e1034]: "180"
+                  - generic [ref=f11e1036]: "240"
+            - generic [ref=f11e1038]:
+              - generic [ref=f11e1039]: Simulated daily data
+              - generic [ref=f11e1041]: Updated 4 min ago
+          - generic [ref=f11e1042]:
+            - generic [ref=f11e1043]:
+              - heading "System alerts" [level=2] [ref=f11e1044]
+              - button "View all" [ref=f11e1045] [cursor=pointer]
+            - generic [ref=f11e1048]:
+              - strong [ref=f11e1049]: "4"
+              - generic [ref=f11e1050]: active notifications
+              - generic [ref=f11e1051]: LAST 24H
+            - generic [ref=f11e1052]:
+              - button "Potential leakage detected Unaccounted flow above the 12% threshold. Southpoint · 12 min ago" [ref=f11e1053] [cursor=pointer]:
+                - generic [ref=f11e1057]:
+                  - strong [ref=f11e1058]: Potential leakage detected
+                  - generic [ref=f11e1059]: Unaccounted flow above the 12% threshold.
+                  - generic [ref=f11e1060]: Southpoint · 12 min ago
+              - button "Abnormal pumping energy PMP-217 running 18% above expected load. Midtown · 48 min ago" [ref=f11e1063] [cursor=pointer]:
+                - generic [ref=f11e1067]:
+                  - strong [ref=f11e1068]: Abnormal pumping energy
+                  - generic [ref=f11e1069]: PMP-217 running 18% above expected load.
+                  - generic [ref=f11e1070]: Midtown · 48 min ago
+              - button "Reservoir approaching low level Southpoint storage at 38% capacity. Southpoint · 1 hr ago" [ref=f11e1073] [cursor=pointer]:
+                - generic [ref=f11e1077]:
+                  - strong [ref=f11e1078]: Reservoir approaching low level
+                  - generic [ref=f11e1079]: Southpoint storage at 38% capacity.
+                  - generic [ref=f11e1080]: Southpoint · 1 hr ago
+              - button "High-demand window forecast Demand may exceed baseline by 6% tomorrow. Northbank · 3 hrs ago" [ref=f11e1083] [cursor=pointer]:
+                - generic [ref=f11e1087]:
+                  - strong [ref=f11e1088]: High-demand window forecast
+                  - generic [ref=f11e1089]: Demand may exceed baseline by 6% tomorrow.
+                  - generic [ref=f11e1090]: Northbank · 3 hrs ago
+            - button "Open alert centre" [ref=f11e1093] [cursor=pointer]
+          - generic [ref=f11e1096]:
+            - generic [ref=f11e1097]:
+              - heading "Energy profile" [level=2] [ref=f11e1098]
+              - generic [ref=f11e1099]: THIS WEEK
+            - generic [ref=f11e1100]:
+              - strong [ref=f11e1101]: 93.8 MWh
+              - generic [ref=f11e1102]: 4.1%
+              - generic [ref=f11e1106]: vs previous period
+            - application [ref=f11e1110]:
+              - generic [ref=f11e1118]:
+                - generic [ref=f11e1119]:
+                  - generic [ref=f11e1120]: Nov 29
+                  - generic [ref=f11e1122]: Nov 30
+                  - generic [ref=f11e1124]: Dec 1
+                  - generic [ref=f11e1126]: Dec 2
+                  - generic [ref=f11e1128]: Dec 3
+                  - generic [ref=f11e1130]: Dec 4
+                  - generic [ref=f11e1132]: Dec 5
+                - generic [ref=f11e1134]:
+                  - generic [ref=f11e1135]: "0"
+                  - generic [ref=f11e1137]: "25"
+                  - generic [ref=f11e1139]: "50"
+                  - generic [ref=f11e1141]: "75"
+                  - generic [ref=f11e1143]: "100"
+            - generic [ref=f11e1145]:
+              - generic [ref=f11e1146]: Pumping
+              - generic [ref=f11e1148]: Treatment
+              - generic [ref=f11e1150]: Distribution
+              - generic [ref=f11e1152]: Renewables
+          - generic [ref=f11e1154]:
+            - generic [ref=f11e1155]:
+              - heading "Network efficiency" [level=2] [ref=f11e1156]
+              - button "View sustainability formulas" [ref=f11e1157] [cursor=pointer]
+            - generic [ref=f11e1161]:
+              - generic [ref=f11e1162]: 82/100
+              - generic [ref=f11e1164]:
+                - strong [ref=f11e1165]: Good performance
+                - generic [ref=f11e1166]: +3 pts vs last month
+                - generic [ref=f11e1167]: ON TRACK
+            - generic [ref=f11e1169]:
+              - generic [ref=f11e1171]:
+                - generic [ref=f11e1172]: Water recovery
+                - generic [ref=f11e1173]: 91.4%
+              - generic [ref=f11e1177]:
+                - generic [ref=f11e1178]: Pump efficiency
+                - generic [ref=f11e1179]: 84.2%
+              - generic [ref=f11e1183]:
+                - generic [ref=f11e1184]: Renewable coverage
+                - generic [ref=f11e1185]: 22.4%
+            - button "View sustainability report" [ref=f11e1188] [cursor=pointer]
+          - generic [ref=f11e1191]:
+            - generic [ref=f11e1193]:
+              - generic [ref=f11e1194]: NETWORK SNAPSHOT
+              - heading "Operational summary" [level=2] [ref=f11e1195]
+            - generic [ref=f11e1200]:
+              - generic [ref=f11e1201]:
+                - generic [ref=f11e1202]: Current water demand
+                - strong [ref=f11e1203]: 228.4 ML/day
+              - generic [ref=f11e1204]:
+                - generic [ref=f11e1205]: Available supply
+                - strong [ref=f11e1206]: 270 ML/day
+              - generic [ref=f11e1207]:
+                - generic [ref=f11e1208]: Pumping stations
+                - strong [ref=f11e1209]:
+                  - text: "12"
+                  - generic [ref=f11e1210]: · 11 online
+              - generic [ref=f11e1211]:
+                - generic [ref=f11e1212]: Solar generation
+                - strong [ref=f11e1213]: 24.6 MWh today
+            - button "Explore infrastructure map" [ref=f11e1214] [cursor=pointer]
+          - generic [ref=f11e1217]:
+            - generic [ref=f11e1218]:
+              - generic [ref=f11e1223]:
+                - heading "Intelligent insights" [level=2] [ref=f11e1224]
+                - generic [ref=f11e1225]: Based on your network data
+              - generic [ref=f11e1226]: 3 INSIGHTS
+            - generic [ref=f11e1228]:
+              - generic [ref=f11e1233]:
+                - strong [ref=f11e1234]: Shift flexible pumping to off-peak hours
+                - paragraph [ref=f11e1235]: The current tariff profile has a 42% off-peak spread. A schedule shift may lower daily operating cost.
+              - generic [ref=f11e1241]:
+                - strong [ref=f11e1242]: Kodagu has the highest water loss
+                - paragraph [ref=f11e1243]: 11.1% estimated loss is above the network average of 8.6%. Prioritise a pressure and meter review.
+              - generic [ref=f11e1252]:
+                - strong [ref=f11e1253]: Use available solar generation
+                - paragraph [ref=f11e1254]: Solar output can offset a portion of daytime treatment and pumping demand.
+            - button "Explore optimisation opportunities" [ref=f11e1255] [cursor=pointer]
+        - generic [ref=f11e1258]:
+          - generic [ref=f11e1259]: © 2025 NEXUS Urban Systems
+          - generic [ref=f11e1260]: Demonstration data · Indicative values only
+          - link "Map © OpenStreetMap" [ref=f11e1262] [cursor=pointer]:
+            - /url: https://www.openstreetmap.org/copyright
+    - button "Open NEXUS assistant" [ref=f11e1264] [cursor=pointer]:
+      - generic [ref=f11e1268]: Ask NEXUS
+  - generic [aria-hidden] [ref=f11e673]: "30"
